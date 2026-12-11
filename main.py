@@ -1,0 +1,66 @@
+import sys
+import os
+import xbmcaddon
+import xbmcvfs
+from urllib.parse import urlencode, parse_qs
+import xbmc
+import xbmcgui
+import xbmcplugin
+from resources.lib.ct import CHANNELS, resolve
+
+from resources.lib.export import prepare, logo_path, export_playlist
+
+ADDON = xbmcaddon.Addon()
+PROFILE = xbmcvfs.translatePath(ADDON.getAddonInfo('profile'))
+ADDON_PATH = xbmcvfs.translatePath(ADDON.getAddonInfo('path'))
+BASE = sys.argv[0]
+HANDLE = int(sys.argv[1])
+
+def run():
+    args = parse_qs(sys.argv[2].lstrip('?'))
+    channel = args.get('channel', [''])[0]
+    action = args.get('action', [''])[0]
+    prepare(PROFILE)
+    if action:
+        dialog = xbmcgui.Dialog()
+        try:
+            if action == 'export':
+                path = export_playlist(PROFILE, ADDON_PATH)
+                dialog.ok('Freeview.sk', 'M3U playlist bol vytvorený:\n' + path + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
+            elif action == 'paths':
+                dialog.ok('Freeview.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(PROFILE, 'freeview.m3u'))
+        except Exception as exc:
+            xbmc.log('[Freeview.sk] Export: ' + type(exc).__name__, xbmc.LOGERROR)
+            dialog.ok('Freeview.sk', 'Operácia zlyhala. Skontroluj prístup k súborom.')
+        xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+        return
+    if not channel:
+        xbmcplugin.setPluginCategory(HANDLE, 'Česká televize')
+        xbmcplugin.setContent(HANDLE, 'videos')
+        for key, name in CHANNELS.items():
+            item = xbmcgui.ListItem(label=name)
+            item.setProperty('IsPlayable', 'true')
+            logo = logo_path(key, PROFILE, ADDON_PATH)
+            if logo:
+                item.setArt({'thumb': logo, 'icon': logo})
+            xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'channel': key}), item, False)
+        for action_id, label in [('export', 'Vytvoriť M3U playlist pre PVR'), ('paths', 'Zobraziť priečinky a cestu k playlistu')]:
+            item = xbmcgui.ListItem(label=label)
+            xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'action': action_id}), item, False)
+        xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+        return
+    try:
+        stream = resolve(channel)
+        item = xbmcgui.ListItem(label=CHANNELS[channel], path=stream)
+        item.setMimeType("video/mpeg")
+        item.setContentLookup(False)
+        xbmcplugin.setResolvedUrl(HANDLE, True, item)
+    except Exception as exc:
+        # Never log signed playback URLs or tokens.
+        xbmc.log('[Freeview.sk] Resolver failed: ' + type(exc).__name__, xbmc.LOGERROR)
+        message = str(exc) if isinstance(exc, ValueError) and type(exc) is ValueError else 'Nepodarilo sa získať vysielanie. Skontroluj pripojenie a dostupnosť stanice.'
+        xbmcgui.Dialog().ok('Freeview.sk', message)
+        xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
+
+if __name__ == '__main__':
+    run()

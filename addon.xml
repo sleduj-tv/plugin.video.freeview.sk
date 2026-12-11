@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<addon id="plugin.video.freeview.sk" name="Freeview.sk" version="0.0.9" provider-name="Community">
+  <requires><import addon="xbmc.python" version="3.0.0"/></requires>
+  <extension point="xbmc.python.pluginsource" library="main.py"><provides>video</provides></extension>
+  <extension point="xbmc.addon.metadata"><summary lang="sk_SK">Živé vysielanie ČT</summary><description lang="sk_SK">Prehrávanie dostupného verejného vysielania z oficiálneho zdroja ČT.</description><platform>all</platform><license>MIT</license><assets><icon>icon.png</icon></assets></extension>
+</addon>
