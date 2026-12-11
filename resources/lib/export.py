@@ -7,6 +7,8 @@ LOGO_NAMES = {'CH_1': 'ct1', 'CH_2': 'ct2', 'CH_4': 'ct4', 'CH_24': 'ct24', 'CH_
 
 LOGO_NAMES.update({'markiza': 'markiza', 'markiza_doma': 'doma', 'markiza_dajto': 'dajto', 'markiza_krimi': 'krimi', 'markiza_klasik': 'klasik', 'markiza_tn': 'markizatnlive'})
 
+LOGO_NAMES.update({'prima': 'prima', 'prima_cool': 'primacool', 'prima_zoom': 'primazoom', 'prima_love': 'primalove', 'prima_max': 'primamax', 'prima_krimi': 'primakrimi', 'prima_news': 'primanews', 'prima_star': 'primastar', 'prima_show': 'primashow'})
+
 def prepare(profile):
     logos = os.path.join(profile, 'logos')
     os.makedirs(logos, exist_ok=True)
