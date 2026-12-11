@@ -31,6 +31,13 @@ def parse_response(data, format_index='0'):
 def resolve(channel, format_index='0'):
     if channel not in CHANNELS:
         raise ValueError('Neznáma stanica STVR.')
-    url = ENDPOINT + '?' + urlencode({'c': channel.split('_', 1)[1]})
+    url = ENDPOINT + '?' + urlencode({
+        'c': channel.split('_', 1)[1],
+        'b': 'msie',
+        'p': 'win',
+        'v': '11',
+        'f': '0',
+        'd': '1',
+    })
     with urlopen(Request(url, headers={'Accept': 'application/json'}), timeout=15) as response:
         return parse_response(json.load(response), format_index)
