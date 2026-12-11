@@ -3,7 +3,7 @@ from urllib.parse import urlencode
 from resources.lib.channels import CHANNELS
 
 BASE = 'plugin://plugin.video.freeview.sk/'
-LOGO_NAMES = {'CH_1': 'ct1', 'CH_2': 'ct2', 'CH_4': 'ct4', 'CH_24': 'ct24', 'CH_5': 'ctdart', 'joj': 'joj', 'plus': 'plus', 'wau': 'wau', 'joj_news': 'joj24'}
+LOGO_NAMES = {'CH_1': 'ct1', 'CH_2': 'ct2', 'CH_4': 'ct4', 'CH_24': 'ct24', 'CH_5': 'ctdart', 'joj': 'joj', 'plus': 'plus', 'wau': 'wau', 'joj_news': 'joj24', 'stvr_1': 'stv1', 'stvr_2': 'stv2', 'stvr_3': 'spravy', 'stvr_15': 'stv3'}
 
 def prepare(profile):
     logos = os.path.join(profile, 'logos')
