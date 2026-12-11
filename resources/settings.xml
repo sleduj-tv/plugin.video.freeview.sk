@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<settings>
+    <category label="JOJ Group">
+        <setting id="joj_quality" type="enum" label="Kvalita vysielania JOJ" values="1080p|720p|404p" default="0" />
+    </category>
+</settings>
