@@ -4,7 +4,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-CHANNELS = {'nova': 'Nova', 'nova_fun': 'Nova Fun', 'nova_lady': 'Nova Lady', 'nova_gold': 'Nova Gold', 'nova_cinema': 'Nova Cinema', 'nova_action': 'Nova Action', 'nova_tn': 'TN Live'}
+CHANNELS = {'nova': 'Nova', 'nova_fun': 'Nova Fun', 'nova_lady': 'Nova Lady', 'nova_gold': 'Nova Krimi', 'nova_cinema': 'Nova Cinema', 'nova_action': 'Nova Action', 'nova_tn': 'TN Live'}
 SLUGS = {'nova': 'nova-live', 'nova_fun': 'nova-2-live', 'nova_lady': 'nova-lady-live', 'nova_gold': 'nova-gold-live', 'nova_cinema': 'nova-cinema-live', 'nova_action': 'nova-action-live', 'nova_tn': 'ETpdC5paJa8'}
 REFERER = 'https://media.cms.nova.cz/'
 
