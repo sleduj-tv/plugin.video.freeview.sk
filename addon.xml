@@ -1,18 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?>
 <addon id="plugin.video.freeview.sk" name="Freeview.sk" version="0.0.13" provider-name="Community">
-  <requires>
-    <import addon="xbmc.python" version="3.0.0" />
-  </requires>
-  <extension point="xbmc.python.pluginsource" library="main.py">
-    <provides>video</provides>
-  </extension>
-  <extension point="xbmc.addon.metadata">
-    <summary lang="sk_SK">&#381;iv&#233; vysielanie &#268;T a JOJ a STVR</summary>
-    <description lang="sk_SK">Prehr&#225;vanie dostupn&#233;ho verejn&#233;ho vysielania z ofici&#225;lnych zdrojov &#268;T a JOJ a STVR.</description>
-    <platform>all</platform>
-    <license>MIT</license>
-    <assets>
-      <icon>icon.png</icon>
-    </assets>
-  </extension>
+<requires><import addon="xbmc.python" version="3.0.0"/></requires>
+<extension point="xbmc.python.pluginsource" library="main.py"><provides>video</provides></extension>
+<extension point="xbmc.addon.metadata"><summary lang="en_GB">Live TV</summary><description lang="en_GB">Free live TV from CT, JOJ and STVR.</description><platform>all</platform><assets><icon>icon.png</icon></assets></extension>
 </addon>
