@@ -1,0 +1,32 @@
+import os
+from urllib.parse import urlencode
+from resources.lib.ct import CHANNELS
+
+BASE = 'plugin://plugin.video.freeview.sk/'
+LOGO_NAMES = {'CH_1': 'ct1', 'CH_2': 'ct2', 'CH_4': 'ct4', 'CH_24': 'ct24', 'CH_5': 'ctdart'}
+
+def prepare(profile):
+    logos = os.path.join(profile, 'logos')
+    os.makedirs(logos, exist_ok=True)
+    return logos
+
+def logo_path(channel, profile, addon):
+    for folder in (prepare(profile), os.path.join(addon, 'resources', 'logos')):
+        path = os.path.join(folder, LOGO_NAMES[channel] + '.png')
+        if os.path.isfile(path):
+            return path
+    return ''
+
+def export_playlist(profile, addon):
+    prepare(profile)
+    path = os.path.join(profile, 'freeview.m3u')
+    lines = ['#EXTM3U']
+    for channel, name in CHANNELS.items():
+        logo = logo_path(channel, profile, addon)
+        art = ' tvg-logo="' + logo.replace('\\', '/').replace('"', '%22') + '"' if logo else ''
+        lines.append('#EXTINF:-1 tvg-id="' + channel + '" tvg-name="' + name + '"' + art + ' group-title="Česká televize",' + name)
+        lines.append(BASE + '?' + urlencode({'channel': channel}))
+    with open(path + '.tmp', 'w', encoding='utf-8', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
+    os.replace(path + '.tmp', path)
+    return path
