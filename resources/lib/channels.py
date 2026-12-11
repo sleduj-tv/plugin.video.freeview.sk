@@ -1,12 +1,15 @@
-from resources.lib import ct, joj, stvr, ta3
+from resources.lib import ct, joj, stvr, ta3, nova
 
 CHANNELS = dict(ct.CHANNELS)
 CHANNELS.update(joj.CHANNELS)
 CHANNELS.update(stvr.CHANNELS)
 CHANNELS.update(ta3.CHANNELS)
+CHANNELS.update(nova.CHANNELS)
 
 
 def group(channel):
+    if channel in nova.CHANNELS:
+        return 'Nova'
     if channel in ta3.CHANNELS:
         return 'TA3'
     return 'Česká televize' if channel in ct.CHANNELS else ('STVR' if channel in stvr.CHANNELS else 'JOJ Group')
@@ -21,4 +24,6 @@ def resolve(channel, joj_quality='0', stvr_format='0'):
         return stvr.resolve(channel, stvr_format)
     if channel in ta3.CHANNELS:
         return ta3.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in nova.CHANNELS:
+        return nova.resolve(channel), 'application/vnd.apple.mpegurl'
     raise ValueError('Neznáma stanica.')
