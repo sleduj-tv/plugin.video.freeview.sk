@@ -51,8 +51,12 @@ def run():
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         return
     try:
-        stream, mime = resolve(channel, ADDON.getSetting('joj_quality'))
+        stream, mime = resolve(channel, ADDON.getSetting('joj_quality'), ADDON.getSetting('stvr_format'))
         item = xbmcgui.ListItem(label=CHANNELS[channel], path=stream)
+        if mime == 'application/dash+xml':
+            if not xbmc.getCondVisibility('System.HasAddon(inputstream.adaptive)'):
+                raise ValueError('Pre MPD nainštaluj a povoľ InputStream Adaptive alebo vyber M3U8 v nastaveniach.')
+            item.setProperty('inputstream', 'inputstream.adaptive')
         item.setMimeType(mime)
         item.setContentLookup(False)
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
