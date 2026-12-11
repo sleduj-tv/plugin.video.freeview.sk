@@ -1,4 +1,4 @@
-<addon id="plugin.video.freeview.sk" name="Freeview.sk" version="0.0.13" provider-name="Community">
+<addon id="plugin.video.freeview.sk" name="Freeview.sk" version="1.0.0" provider-name="Community">
 <requires><import addon="xbmc.python" version="3.0.0"/></requires>
 <extension point="xbmc.python.pluginsource" library="main.py"><provides>video</provides></extension>
 <extension point="xbmc.addon.metadata"><summary lang="en_GB">Live TV</summary><description lang="en_GB">Free live TV from CT, JOJ and STVR.</description><platform>all</platform><assets><icon>icon.png</icon></assets></extension>
