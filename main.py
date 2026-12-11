@@ -6,7 +6,7 @@ from urllib.parse import urlencode, parse_qs
 import xbmc
 import xbmcgui
 import xbmcplugin
-from resources.lib.ct import CHANNELS, resolve
+from resources.lib.channels import CHANNELS, resolve
 
 from resources.lib.export import prepare, logo_path, export_playlist
 
@@ -35,24 +35,25 @@ def run():
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         return
     if not channel:
-        xbmcplugin.setPluginCategory(HANDLE, 'Česká televize')
+        xbmcplugin.setPluginCategory(HANDLE, 'Živé vysielanie')
         xbmcplugin.setContent(HANDLE, 'videos')
         for key, name in CHANNELS.items():
             item = xbmcgui.ListItem(label=name)
             item.setProperty('IsPlayable', 'true')
-            logo = logo_path(key, PROFILE, ADDON_PATH)
-            if logo:
-                item.setArt({'thumb': logo, 'icon': logo})
+            logo = logo_path(key, PROFILE, ADDON_PATH) or os.path.join(ADDON_PATH, 'icon.png')
+            item.setArt({'thumb': logo, 'icon': logo, 'poster': logo, 'landscape': logo})
             xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'channel': key}), item, False)
         for action_id, label in [('export', 'Vytvoriť M3U playlist pre PVR'), ('paths', 'Zobraziť priečinky a cestu k playlistu')]:
             item = xbmcgui.ListItem(label=label)
+            logo = os.path.join(ADDON_PATH, 'icon.png')
+            item.setArt({'thumb': logo, 'icon': logo, 'poster': logo, 'landscape': logo})
             xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'action': action_id}), item, False)
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         return
     try:
-        stream = resolve(channel)
+        stream, mime = resolve(channel, ADDON.getSetting('joj_quality'))
         item = xbmcgui.ListItem(label=CHANNELS[channel], path=stream)
-        item.setMimeType("video/mpeg")
+        item.setMimeType(mime)
         item.setContentLookup(False)
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
     except Exception as exc:
