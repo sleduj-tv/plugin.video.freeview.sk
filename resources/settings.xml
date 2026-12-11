@@ -3,4 +3,7 @@
     <category label="JOJ Group">
         <setting id="joj_quality" type="enum" label="Kvalita vysielania JOJ" values="1080p|720p|404p" default="0" />
     </category>
+    <category label="STVR">
+        <setting id="stvr_format" type="enum" label="Format vysielania STVR" values="M3U8 (HLS)|MPD (MPEG-DASH)" default="0" />
+    </category>
 </settings>
