@@ -18,6 +18,8 @@ ALIASES.update({'ocko': ['Óčko TV', 'TV Óčko'], 'ocko_star': ['Óčko Gold']
 
 ALIASES.update({'retro': ['Retro TV', 'Retro Music'], 'lux': ['Lux TV', 'Lux'], 'senzi': ['Senzi TV', 'TV Senzi'], 'dvtv_extra': ['DVTV Extra TV']})
 
+ALIASES.update({'family': ['JOJ Family', 'TV JOJ Family'], 'jojko': ['JOJko', 'TV JOJko'], 'cs_mystery': ['CS Mystery']})
+
 def norm(s):
     s = unicodedata.normalize('NFKD', s or '').encode('ascii','ignore').decode().lower()
     s = re.sub(r'\b(?:hd|sd|fhd)\b','',s)
