@@ -22,6 +22,8 @@ LOGO_NAMES.update({'retro': 'retro',
  'ballcasterz': 'ballcasterz',
  'dvtv_extra': 'dvtvextra'})
 
+LOGO_NAMES.update({'family': 'jojfamily', 'jojko': 'jojko', 'cs_mystery': 'csmystery'})
+
 def prepare(profile):
     logos = os.path.join(profile, 'logos')
     os.makedirs(logos, exist_ok=True)
