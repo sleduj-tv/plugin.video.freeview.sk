@@ -31,7 +31,7 @@ def prepare(profile):
 
 def logo_path(channel, profile, addon):
     for folder in (prepare(profile), os.path.join(addon, 'resources', 'logos')):
-        path = os.path.join(folder, LOGO_NAMES[channel] + '.png')
+        path = os.path.join(folder, LOGO_NAMES.get(channel, channel) + '.png')
         if os.path.isfile(path):
             return path
     return ''
