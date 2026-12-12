@@ -24,7 +24,8 @@ def logo_path(channel, profile, addon):
 def export_playlist(profile, addon):
     prepare(profile)
     path = os.path.join(profile, 'freeview.m3u')
-    lines = ['#EXTM3U']
+    epg_file = os.path.join(profile, 'freeview.xml').replace('\\', '/')
+    lines = ['#EXTM3U x-tvg-url="' + epg_file.replace('"', '%22') + '"']
     for channel, name in CHANNELS.items():
         logo = logo_path(channel, profile, addon)
         art = ' tvg-logo="' + logo.replace('\\', '/').replace('"', '%22') + '"' if logo else ''
