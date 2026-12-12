@@ -14,6 +14,8 @@ BASE = 'http://programandroid.365dni.cz/android/'
 HEADERS = {'User-Agent': 'SMSTVP/1.7.3 (242;cs_CZ) HW/Redmi Note 7 Android/10 (QKQ1.190910.002)', 'Accept': 'application/xml,text/xml,*/*'}
 ALIASES = {'CH_1':['CT1'], 'CH_2':['CT2'], 'CH_4':['CT sport','CT4'], 'CH_24':['CT24'], 'CH_5':['CT :D','CT art','CT :D / CT art'], 'stvr_1':['Jednotka','STV1','STVR1'], 'stvr_2':['Dvojka','STV2','STVR2'], 'stvr_3':['STVR24','RTVS24',':24'], 'stvr_15':['STVR Sport','RTVS Sport',':Sport'], 'joj':['TV JOJ'], 'plus':['JOJ Plus','Plus'], 'wau':['JOJ Krimi','WAU'], 'nova_tn':['TN Live','Nova TN Live'], 'markiza_tn':['Markiza TN Live','TN Live SK'], 'prima_news':['CNN Prima News'], 'markiza_dajto':['Dajto','TV Dajto','Markiza Dajto','Dajto SK','Dajto (SK)']}
 
+ALIASES.update({'ocko': ['Óčko TV', 'TV Óčko'], 'ocko_star': ['Óčko Gold'], 'ocko_expres': ['Óčko Express']})
+
 def norm(s):
     s = unicodedata.normalize('NFKD', s or '').encode('ascii','ignore').decode().lower()
     s = re.sub(r'\b(?:hd|sd|fhd)\b','',s)
