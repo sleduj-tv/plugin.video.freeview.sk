@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
 from urllib.error import HTTPError, URLError
-from resources.lib.channels import CHANNELS
+from resources.lib.channels import CHANNELS, TELKUJ_CHANNELS
+from resources.lib import sweet
 
 BASE = 'http://programandroid.365dni.cz/android/'
 HEADERS = {'User-Agent': 'SMSTVP/1.7.3 (242;cs_CZ) HW/Redmi Note 7 Android/10 (QKQ1.190910.002)', 'Accept': 'application/xml,text/xml,*/*'}
@@ -38,7 +39,7 @@ def fetch(endpoint, params):
 
 def mapping(root):
     result = {}
-    for key,name in CHANNELS.items():
+    for key,name in TELKUJ_CHANNELS.items():
         wanted = {norm(x) for x in [name]+ALIASES.get(key,[])}
         hits = [a.get('id') for a in root.iter('a') if a.get('id') and norm(a.findtext('n')) in wanted]
         if key == 'CH_5':
@@ -85,23 +86,45 @@ def path(profile): return os.path.join(profile,'telkuj.xml')
 
 def refresh(profile, force=False):
     target=path(profile)
-    if not force and os.path.isfile(target) and time.time()-os.path.getmtime(target)<6*3600: return target
-    ids=mapping(fetch('v6-tv.php',{'locale':'cs_CZ'}))
-    if not ids: raise ValueError('EPG: nenašli sa zodpovedajúce stanice.')
-    root=ET.Element('tv',{'generator-info-name':'Telkuj.sk','source-info-name':'TV.SMS.cz'})
+    # FAST schedules are short; refresh the shared guide every 30 minutes.
+    if not force and os.path.isfile(target) and time.time()-os.path.getmtime(target)<1800:
+        try:
+            if {n.get('id') for n in ET.parse(target).getroot().iter('channel')} == set(CHANNELS):
+                return target
+        except (OSError, ET.ParseError):
+            pass
+    root=ET.Element('tv',{'generator-info-name':'Telkuj.sk','source-info-name':'TV.SMS.cz + SWEET.TV'})
     for key,name in CHANNELS.items():
-        ET.SubElement(ET.SubElement(root,'channel',id=key),'display-name').text=name
+        node=ET.SubElement(root,'channel',id=key)
+        ET.SubElement(node,'display-name').text=name
+        if sweet.LOGOS.get(key): ET.SubElement(node,'icon',src=sweet.LOGOS[key])
+    errors=[]
+    old=read(profile)
     seen=set()
-    today=datetime.now(timezone.utc).date()
-    for day in range(-1,4):
-        data=fetch('v6-program.php',{'datum':(today+timedelta(days=day)).isoformat(),'id_tv':','.join(ids)})
-        for p in parse_programmes(data,ids):
+    def add(rows):
+        for p in rows:
             k=(p.get('channel'),p.get('start'),p.get('stop'),p.findtext('title'))
-            if k not in seen: root.append(p); seen.add(k)
-    if not seen: raise ValueError('EPG: zdroj nevrátil program.')
+            if k not in seen and k[0] in CHANNELS:
+                root.append(p); seen.add(k)
+    try:
+        ids=mapping(fetch('v6-tv.php',{'locale':'cs_CZ'}))
+        if not ids: raise ValueError('TV.SMS.cz: nenašli sa stanice.')
+        today=datetime.now().date()
+        for day in range(-1,4):
+            add(parse_programmes(fetch('v6-program.php',{'datum':(today+timedelta(days=day)).isoformat(),'id_tv':','.join(ids)}),ids))
+    except Exception as exc:
+        errors.append('TV.SMS.cz: ' + type(exc).__name__)
+        add(p for p in old if p.get('channel') in TELKUJ_CHANNELS)
+    try:
+        add(sweet.programmes())
+    except Exception as exc:
+        errors.append('SWEET.TV: ' + type(exc).__name__)
+        add(p for p in old if p.get('channel') in sweet.CHANNELS)
+    if not seen: raise ValueError('EPG: zdroje nevrátili program.')
     os.makedirs(profile,exist_ok=True)
     ET.ElementTree(root).write(target+'.tmp',encoding='utf-8',xml_declaration=True)
     os.replace(target+'.tmp',target)
+    if errors: raise ValueError('EPG čiastočne aktualizované: ' + '; '.join(errors))
     return target
 
 def read(profile):
