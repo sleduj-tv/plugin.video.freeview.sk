@@ -82,7 +82,7 @@ def run():
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         return
     try:
-        stream, mime = resolve(channel, ADDON.getSetting('joj_quality'), ADDON.getSetting('stvr_format'))
+        stream, mime = resolve(channel, ADDON.getSetting('joj_quality'), ADDON.getSetting('stvr_format'), ADDON.getSetting('ct_quality'))
         item = xbmcgui.ListItem(label=CHANNELS[channel], path=stream)
         if mime == 'application/dash+xml':
             if not xbmc.getCondVisibility('System.HasAddon(inputstream.adaptive)'):
