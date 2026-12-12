@@ -9,6 +9,8 @@ LOGO_NAMES.update({'markiza': 'markiza', 'markiza_doma': 'doma', 'markiza_dajto'
 
 LOGO_NAMES.update({'prima': 'prima', 'prima_cool': 'primacool', 'prima_zoom': 'primazoom', 'prima_love': 'primalove', 'prima_max': 'primamax', 'prima_krimi': 'primakrimi', 'prima_news': 'primanews', 'prima_star': 'primastar', 'prima_show': 'primashow', 'prima_sport': 'primasport'})
 
+LOGO_NAMES.update({'ocko': 'ocko', 'ocko_star': 'ockostar', 'ocko_expres': 'ockoexpres'})
+
 def prepare(profile):
     logos = os.path.join(profile, 'logos')
     os.makedirs(logos, exist_ok=True)
