@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <settings>
+    <category label="Česká televize">
+        <setting id="ct_quality" type="enum" label="Kvalita vysielania ČT" values="1080p|720p|540p|360p|180p" default="0" />
+    </category>
     <category label="JOJ Group">
         <setting id="joj_quality" type="enum" label="Kvalita vysielania JOJ" values="1080p|720p|404p" default="0" />
     </category>
