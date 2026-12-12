@@ -10,7 +10,7 @@ import xbmcgui
 import xbmcplugin
 from resources.lib.channels import CHANNELS, resolve
 
-from resources.lib import epg
+from resources.lib import epg, sweet
 from resources.lib.export import prepare, logo_path, export_playlist
 
 ADDON = xbmcaddon.Addon()
@@ -60,10 +60,29 @@ def run():
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         return
     if not channel:
-        xbmcplugin.setPluginCategory(HANDLE, 'Živé vysielanie')
+        category = args.get('category', [''])[0]
+        if category not in ('telkuj', 'sweet'):
+            xbmcplugin.setPluginCategory(HANDLE, 'Telkuj.sk')
+            logo = os.path.join(ADDON_PATH, 'icon.png')
+            for label, params, folder in (
+                ('Telkuj.sk kanály', {'category': 'telkuj'}, True),
+                ('SWEET.TV – TV zadarmo', {'category': 'sweet'}, True),
+                ('Generovať EPG', {'action': 'epg'}, False),
+                ('Generovať M3U playlist', {'action': 'export'}, False),
+            ):
+                item = xbmcgui.ListItem(label=label)
+                item.setArt({'thumb': logo, 'icon': logo})
+                xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode(params), item, folder)
+            xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+            return
+        xbmcplugin.setPluginCategory(HANDLE, 'Telkuj.sk kanály' if category == 'telkuj' else 'SWEET.TV – TV zadarmo')
+        if category == 'sweet' and not sweet.CHANNELS:
+            xbmcgui.Dialog().ok('SWEET.TV', 'Zatiaľ nie sú nakonfigurované FAST kanály. Čaká sa na integráciu zdroja SWEET.TV.')
+            xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
+            return
         xbmcplugin.setContent(HANDLE, 'videos')
         programmes = epg.current(PROFILE)
-        for key, name in CHANNELS.items():
+        for key, name in (sweet.CHANNELS if category == 'sweet' else {k: v for k, v in CHANNELS.items() if k not in sweet.CHANNELS}).items():
             programme = programmes.get(key)
             title = programme.findtext('title', '') if programme is not None else ''
             item = xbmcgui.ListItem(label=name + (' — ' + title if title else ''))
@@ -74,11 +93,6 @@ def run():
             logo = logo_path(key, PROFILE, ADDON_PATH) or os.path.join(ADDON_PATH, 'icon.png')
             item.setArt({'thumb': logo, 'icon': logo, 'poster': logo, 'landscape': logo})
             xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'channel': key}), item, False)
-        for action_id, label in [('epg', 'Aktualizovať EPG'), ('export', 'Vytvoriť M3U playlist pre PVR'), ('paths', 'Zobraziť priečinky a cestu k playlistu')]:
-            item = xbmcgui.ListItem(label=label)
-            logo = os.path.join(ADDON_PATH, 'icon.png')
-            item.setArt({'thumb': logo, 'icon': logo, 'poster': logo, 'landscape': logo})
-            xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'action': action_id}), item, False)
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         return
     try:
@@ -93,9 +107,9 @@ def run():
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
     except Exception as exc:
         # Never log signed playback URLs or tokens.
-        xbmc.log('[Freeview.sk] Resolver failed: ' + type(exc).__name__, xbmc.LOGERROR)
+        xbmc.log('[Telkuj.sk] Resolver failed: ' + type(exc).__name__, xbmc.LOGERROR)
         message = str(exc) if isinstance(exc, ValueError) and type(exc) is ValueError else 'Nepodarilo sa získať vysielanie. Skontroluj pripojenie a dostupnosť stanice.'
-        xbmcgui.Dialog().ok('Freeview.sk', message)
+        xbmcgui.Dialog().ok('Telkuj.sk', message)
         xbmcplugin.setResolvedUrl(HANDLE, False, xbmcgui.ListItem())
 
 if __name__ == '__main__':
