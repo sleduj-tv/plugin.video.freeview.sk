@@ -8,7 +8,7 @@ from urllib.parse import urlencode, parse_qs
 import xbmc
 import xbmcgui
 import xbmcplugin
-from resources.lib.channels import CHANNELS, resolve
+from resources.lib.channels import CHANNELS, resolve, load_sweet
 
 from resources.lib import epg, sweet
 from resources.lib.export import prepare, logo_path, export_playlist
@@ -39,10 +39,14 @@ def run():
         dialog = xbmcgui.Dialog()
         try:
             prepare(PROFILE)
+            if action in ('epg', 'export'):
+                load_sweet(PROFILE)
             if action == 'epg':
                 epg.refresh(PROFILE, force=True)
                 dialog.ok('Telkuj.sk', 'EPG aktualizované: '+epg.path(PROFILE))
             elif action == 'guide':
+                if channel.startswith('sweet_'):
+                    load_sweet(PROFILE)
                 dialog.textviewer(CHANNELS.get(channel, 'EPG'), epg.schedule(PROFILE, channel) or 'Program nie je dostupný. Aktualizuj EPG.')
             elif action == 'export':
                 try:
@@ -76,10 +80,13 @@ def run():
             xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
             return
         xbmcplugin.setPluginCategory(HANDLE, 'Telkuj.sk kanály' if category == 'telkuj' else 'SWEET.TV – TV zadarmo')
-        if category == 'sweet' and not sweet.CHANNELS:
-            xbmcgui.Dialog().ok('SWEET.TV', 'Zatiaľ nie sú nakonfigurované FAST kanály. Čaká sa na integráciu zdroja SWEET.TV.')
-            xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
-            return
+        if category == 'sweet':
+            try:
+                load_sweet(PROFILE)
+            except Exception as exc:
+                xbmcgui.Dialog().ok('SWEET.TV', error_message(exc))
+                xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
+                return
         xbmcplugin.setContent(HANDLE, 'videos')
         programmes = epg.current(PROFILE)
         for key, name in (sweet.CHANNELS if category == 'sweet' else {k: v for k, v in CHANNELS.items() if k not in sweet.CHANNELS}).items():
@@ -96,6 +103,8 @@ def run():
         xbmcplugin.endOfDirectory(HANDLE, cacheToDisc=False)
         return
     try:
+        if channel.startswith('sweet_'):
+            load_sweet(PROFILE)
         stream, mime = resolve(channel, ADDON.getSetting('joj_quality'), ADDON.getSetting('stvr_format'), ADDON.getSetting('ct_quality'))
         item = xbmcgui.ListItem(label=CHANNELS[channel], path=stream)
         if mime == 'application/dash+xml':
