@@ -1,0 +1,102 @@
+"""TV.SMS.cz programme guide, adapted from the supplied generator.py."""
+import os
+import re
+import time
+import unicodedata
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from urllib.request import Request, urlopen
+from urllib.parse import urlencode
+from resources.lib.channels import CHANNELS
+
+BASE = 'http://programandroid.365dni.cz/android/'
+HEADERS = {'User-Agent': 'SMSTVP/1.7.3 (242;cs_CZ)', 'Accept': 'application/xml,text/xml,*/*'}
+ALIASES = {'CH_1':['CT1'], 'CH_2':['CT2'], 'CH_4':['CT sport','CT4'], 'CH_24':['CT24'], 'CH_5':['CT :D','CT art','CT :D / CT art'], 'stvr_1':['Jednotka','STV1','STVR1'], 'stvr_2':['Dvojka','STV2','STVR2'], 'stvr_3':['STVR24','RTVS24',':24'], 'stvr_15':['STVR Sport','RTVS Sport',':Sport'], 'joj':['TV JOJ'], 'plus':['JOJ Plus','Plus'], 'wau':['JOJ Krimi','WAU'], 'nova_tn':['TN Live','Nova TN Live'], 'markiza_tn':['Markiza TN Live','TN Live SK'], 'prima_news':['CNN Prima News']}
+
+def norm(s):
+    s = unicodedata.normalize('NFKD', s or '').encode('ascii','ignore').decode().lower()
+    s = re.sub(r'\b(?:hd|sd|fhd)\b','',s)
+    return re.sub(r'[^a-z0-9]','',s)
+
+def fetch(endpoint, params):
+    with urlopen(Request(BASE+endpoint+'?'+urlencode(params),headers=HEADERS),timeout=15) as r:
+        return ET.fromstring(r.read())
+
+def mapping(root):
+    result = {}
+    for key,name in CHANNELS.items():
+        wanted = {norm(x) for x in [name]+ALIASES.get(key,[])}
+        hits = [a.get('id') for a in root.iter('a') if a.get('id') and norm(a.findtext('n')) in wanted]
+        if key == 'CH_5':
+            for id in ('804','805'):
+                if any(a.get('id')==id for a in root.iter('a')) and id not in hits: hits.append(id)
+        elif len(set(hits)) != 1:
+            continue  # ambiguous variants must not be silently selected
+        for id in hits:
+            if id not in result: result[id]=key
+    return result
+
+def parse_time(value):
+    dt = datetime.fromisoformat(value.strip())
+    if dt.tzinfo is None:
+        # Czech/Slovak broadcast time; EU daylight saving rules.
+        year=dt.year
+        def last_sunday(month):
+            d=datetime(year,month,31,2 if month==3 else 3)
+            return d-timedelta(days=(d.weekday()+1)%7)
+        offset=2 if last_sunday(3)<=dt<last_sunday(10) else 1
+        dt=dt.replace(tzinfo=timezone(timedelta(hours=offset)))
+    return dt.astimezone(timezone.utc).strftime('%Y%m%d%H%M%S +0000')
+
+def parse_programmes(root, ids):
+    for p in root.iter('p'):
+        key=ids.get(p.get('id_tv'))
+        title=p.findtext('n')
+        if not key or not title: continue
+        try: start,stop=parse_time(p.attrib['o']),parse_time(p.attrib['d'])
+        except (ValueError,KeyError): continue
+        if stop<=start: continue
+        e=ET.Element('programme',channel=key,start=start,stop=stop)
+        ET.SubElement(e,'title').text=title
+        if p.findtext('k'): ET.SubElement(e,'desc').text=p.findtext('k')
+        yield e
+
+def path(profile): return os.path.join(profile,'freeview.xml')
+
+def refresh(profile, force=False):
+    target=path(profile)
+    if not force and os.path.isfile(target) and time.time()-os.path.getmtime(target)<6*3600: return target
+    ids=mapping(fetch('v6-tv.php',{'locale':'cs_CZ'}))
+    if not ids: raise ValueError('EPG: nenašli sa zodpovedajúce stanice.')
+    root=ET.Element('tv',{'generator-info-name':'Freeview.sk','source-info-name':'TV.SMS.cz'})
+    for key,name in CHANNELS.items():
+        ET.SubElement(ET.SubElement(root,'channel',id=key),'display-name').text=name
+    seen=set()
+    today=datetime.now(timezone.utc).date()
+    for day in range(-1,4):
+        data=fetch('v6-program.php',{'datum':(today+timedelta(days=day)).isoformat(),'id_tv':','.join(ids)})
+        for p in parse_programmes(data,ids):
+            k=(p.get('channel'),p.get('start'),p.get('stop'),p.findtext('title'))
+            if k not in seen: root.append(p); seen.add(k)
+    if not seen: raise ValueError('EPG: zdroj nevrátil program.')
+    os.makedirs(profile,exist_ok=True)
+    ET.ElementTree(root).write(target+'.tmp',encoding='utf-8',xml_declaration=True)
+    os.replace(target+'.tmp',target)
+    return target
+
+def read(profile):
+    try: return list(ET.parse(path(profile)).getroot().iter('programme'))
+    except (OSError,ET.ParseError): return []
+
+def current(profile):
+    now=datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S +0000')
+    return {p.get('channel'):p for p in read(profile) if p.get('start')<=now<p.get('stop')}
+
+def schedule(profile,key):
+    now=datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S +0000')
+    rows=[]
+    for p in sorted(read(profile),key=lambda p:p.get('start')):
+        if p.get('channel')!=key or p.get('stop')<=now: continue
+        dt=datetime.strptime(p.get('start'),'%Y%m%d%H%M%S %z').astimezone()
+        rows.append(dt.strftime('%d.%m. %H:%M')+'  '+p.findtext('title',''))
+    return '\n'.join(rows[:60])
