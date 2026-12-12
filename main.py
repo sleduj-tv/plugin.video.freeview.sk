@@ -1,5 +1,7 @@
 import sys
 import os
+import xml.etree.ElementTree as ET
+from urllib.error import HTTPError, URLError
 import xbmcaddon
 import xbmcvfs
 from urllib.parse import urlencode, parse_qs
@@ -17,14 +19,26 @@ ADDON_PATH = xbmcvfs.translatePath(ADDON.getAddonInfo('path'))
 BASE = sys.argv[0]
 HANDLE = int(sys.argv[1])
 
+def error_message(exc):
+    if isinstance(exc, HTTPError):
+        return 'HTTP chyba zdroja EPG: ' + str(exc.code)
+    if isinstance(exc, (URLError, TimeoutError)):
+        return 'Pripojenie k EPG zlyhalo: ' + str(exc)
+    if isinstance(exc, ET.ParseError):
+        return 'Zdroj EPG nevrátil platné XML: ' + str(exc)
+    if isinstance(exc, OSError):
+        return 'Chyba súboru alebo systému: ' + str(exc)
+    return type(exc).__name__ + ': ' + str(exc)
+
+
 def run():
     args = parse_qs(sys.argv[2].lstrip('?'))
     channel = args.get('channel', [''])[0]
     action = args.get('action', [''])[0]
-    prepare(PROFILE)
     if action:
         dialog = xbmcgui.Dialog()
         try:
+            prepare(PROFILE)
             if action == 'epg':
                 epg.refresh(PROFILE, force=True)
                 dialog.ok('Freeview.sk', 'EPG aktualizované: '+epg.path(PROFILE))
@@ -33,15 +47,16 @@ def run():
             elif action == 'export':
                 try:
                     epg.refresh(PROFILE)
-                except Exception:
-                    dialog.notification('Freeview.sk', 'EPG sa nepodarilo aktualizovať.')
+                except Exception as exc:
+                    xbmc.log('[Freeview.sk] EPG: ' + str(exc), xbmc.LOGERROR)
+                    dialog.ok('Freeview.sk', 'EPG: ' + error_message(exc) + '\nM3U sa vytvorí aj bez aktualizácie EPG.')
                 path = export_playlist(PROFILE, ADDON_PATH)
                 dialog.ok('Freeview.sk', 'M3U playlist bol vytvorený:\n' + path + '\nEPG: ' + epg.path(PROFILE) + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
             elif action == 'paths':
                 dialog.ok('Freeview.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(PROFILE, 'freeview.m3u'))
         except Exception as exc:
-            xbmc.log('[Freeview.sk] Export: ' + type(exc).__name__, xbmc.LOGERROR)
-            dialog.ok('Freeview.sk', 'Operácia zlyhala. Skontroluj prístup k súborom.')
+            xbmc.log('[Freeview.sk] ' + action + ': ' + str(exc), xbmc.LOGERROR)
+            dialog.ok('Freeview.sk', error_message(exc))
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         return
     if not channel:
