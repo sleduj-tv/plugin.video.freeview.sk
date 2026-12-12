@@ -1,4 +1,4 @@
-from resources.lib import ct, joj, stvr, ta3, nova, markiza, prima, ocko, retro, lux, vantage, senzi, tivio
+from resources.lib import sweet, ct, joj, stvr, ta3, nova, markiza, prima, ocko, retro, lux, vantage, senzi, tivio
 
 CHANNELS = dict(ct.CHANNELS)
 CHANNELS.update(joj.CHANNELS)
@@ -13,9 +13,12 @@ CHANNELS.update(lux.CHANNELS)
 CHANNELS.update(vantage.CHANNELS)
 CHANNELS.update(senzi.CHANNELS)
 CHANNELS.update(tivio.CHANNELS)
+CHANNELS.update(sweet.CHANNELS)
 
 
 def group(channel):
+    if channel in sweet.CHANNELS:
+        return 'SWEET.TV'
     if channel in retro.CHANNELS:
         return 'Retro Music TV'
     if channel in lux.CHANNELS:
@@ -40,6 +43,8 @@ def group(channel):
 
 
 def resolve(channel, joj_quality='0', stvr_format='0', ct_quality='0'):
+    if channel in sweet.CHANNELS:
+        return sweet.resolve(channel)
     if channel in ct.CHANNELS:
         return ct.resolve(channel, ct_quality), 'video/mpeg'
     if channel in joj.CHANNELS:
