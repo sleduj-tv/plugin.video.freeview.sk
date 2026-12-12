@@ -1,4 +1,6 @@
 import html
+import ipaddress
+import random
 import re
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -20,6 +22,19 @@ BACKUP_SLUGS = {
     'nova_tn': 'nova-news',
 }
 BACKUP_BASE = 'https://nova-ott-live-mob-tn.ssl.cdn.cra.cz/channels/'
+
+# Rozsahy IP adries (T-Mobile, Vodafone, O2 CZ) pre hlavicku X-Forwarded-For
+RANGES = [
+    '212.65.192.0/18', '213.210.128.0/18', '37.48.0.0/18', '62.168.0.0/18',      # T-Mobile
+    '141.170.128.0/18', '178.77.192.0/18', '213.192.0.0/18', '213.220.192.0/18',  # Vodafone
+    '83.208.64.0/18', '88.83.160.0/19', '90.176.64.0/18', '85.193.0.0/18',        # O2
+]
+
+
+def genip():
+    net = ipaddress.IPv4Network(random.choice(RANGES))
+    # nahodna hostitelska adresa bez vytvarania zoznamu vsetkych IP
+    return str(net.network_address + random.randint(1, net.num_addresses - 2))
 
 
 def backup_url(channel):
@@ -49,8 +64,15 @@ def resolve(channel):
         raise ValueError('Neznáma stanica Nova.')
     base = 'https://mediatn.cms.nova.cz/' if channel == 'nova_tn' else REFERER
     url = base + 'embed/' + SLUGS[channel] + '?autoplay=1'
+    headers = {
+        'Accept': 'text/html,application/xhtml+xml',
+        'User-Agent': 'Mozilla/5.0',
+        'Referer': REFERER,
+        'Origin': REFERER.rstrip('/'),
+        'X-Forwarded-For': genip(),
+    }
     try:
-        with urlopen(Request(url, headers={'Accept': 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0'}), timeout=15) as response:
+        with urlopen(Request(url, headers=headers), timeout=15) as response:
             stream = parse_response(response.read().decode('utf-8', errors='replace'))
     except RegionUnavailable:
         stream = backup_url(channel)
@@ -66,5 +88,5 @@ def resolve(channel):
     except (URLError, TimeoutError):
         stream = backup_url(channel)
     if channel != 'nova_tn':
-        stream += '|' + urlencode({'Referer': REFERER})
+        stream += '|' + urlencode({'Referer': REFERER, 'X-Forwarded-For': headers['X-Forwarded-For']})
     return stream
