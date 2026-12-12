@@ -11,6 +11,17 @@ LOGO_NAMES.update({'prima': 'prima', 'prima_cool': 'primacool', 'prima_zoom': 'p
 
 LOGO_NAMES.update({'ocko': 'ocko', 'ocko_star': 'ockostar', 'ocko_expres': 'ockoexpres'})
 
+LOGO_NAMES.update({'retro': 'retro',
+ 'lux': 'lux',
+ 'vantage_music': 'vantagemusic',
+ 'vantage_base': 'vantagebase',
+ 'vantage_rock': 'vantagerock',
+ 'vantage_classic': 'vantageclassic',
+ 'vantage_dance': 'vantagedance',
+ 'senzi': 'senzi',
+ 'ballcasterz': 'ballcasterz',
+ 'dvtv_extra': 'dvtvextra'})
+
 def prepare(profile):
     logos = os.path.join(profile, 'logos')
     os.makedirs(logos, exist_ok=True)

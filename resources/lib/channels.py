@@ -1,4 +1,4 @@
-from resources.lib import ct, joj, stvr, ta3, nova, markiza, prima, ocko
+from resources.lib import ct, joj, stvr, ta3, nova, markiza, prima, ocko, retro, lux, vantage, senzi, tivio
 
 CHANNELS = dict(ct.CHANNELS)
 CHANNELS.update(joj.CHANNELS)
@@ -8,9 +8,24 @@ CHANNELS.update(nova.CHANNELS)
 CHANNELS.update(markiza.CHANNELS)
 CHANNELS.update(prima.CHANNELS)
 CHANNELS.update(ocko.CHANNELS)
+CHANNELS.update(retro.CHANNELS)
+CHANNELS.update(lux.CHANNELS)
+CHANNELS.update(vantage.CHANNELS)
+CHANNELS.update(senzi.CHANNELS)
+CHANNELS.update(tivio.CHANNELS)
 
 
 def group(channel):
+    if channel in retro.CHANNELS:
+        return 'Retro Music TV'
+    if channel in lux.CHANNELS:
+        return 'TV LUX'
+    if channel in vantage.CHANNELS:
+        return 'Vantage'
+    if channel in senzi.CHANNELS:
+        return 'Senzi'
+    if channel in tivio.CHANNELS:
+        return 'Tivio'
     if channel in ocko.CHANNELS:
         return 'Óčko'
     if channel in prima.CHANNELS:
@@ -41,4 +56,14 @@ def resolve(channel, joj_quality='0', stvr_format='0'):
         return prima.resolve(channel), 'application/vnd.apple.mpegurl'
     if channel in ocko.CHANNELS:
         return ocko.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in retro.CHANNELS:
+        return retro.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in lux.CHANNELS:
+        return lux.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in vantage.CHANNELS:
+        return vantage.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in senzi.CHANNELS:
+        return senzi.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in tivio.CHANNELS:
+        return tivio.resolve(channel), 'application/vnd.apple.mpegurl'
     raise ValueError('Neznáma stanica.')
