@@ -10,19 +10,6 @@ CHANNELS = {'nova': 'Nova', 'nova_fun': 'Nova Fun', 'nova_lady': 'Nova Lady', 'n
 SLUGS = {'nova': 'nova-live', 'nova_fun': 'nova-2-live', 'nova_lady': 'nova-lady-live', 'nova_gold': 'nova-gold-live', 'nova_cinema': 'nova-cinema-live', 'nova_action': 'nova-action-live', 'nova_tn': 'ETpdC5paJa8'}
 REFERER = 'https://media.cms.nova.cz/'
 
-
-# Backup URLs supplied by the user. Use only where distribution is authorized.
-BACKUP_SLUGS = {
-    'nova': 'nova_avod',
-    'nova_fun': 'nova_2_avod',
-    'nova_lady': 'nova_lady_avod',
-    'nova_gold': 'nova_gold_avod',
-    'nova_cinema': 'nova_cinema_avod',
-    'nova_action': 'nova_action_avod',
-    'nova_tn': 'nova-news',
-}
-BACKUP_BASE = 'https://nova-ott-live-mob-tn.ssl.cdn.cra.cz/channels/'
-
 # Rozsahy IP adries (T-Mobile, Vodafone, O2 CZ) pre hlavicku X-Forwarded-For
 RANGES = [
     '212.65.192.0/18', '213.210.128.0/18', '37.48.0.0/18', '62.168.0.0/18',      # T-Mobile
@@ -37,18 +24,10 @@ def genip():
     return str(net.network_address + random.randint(1, net.num_addresses - 2))
 
 
-def backup_url(channel):
-    return BACKUP_BASE + BACKUP_SLUGS[channel] + '/playlist/cze.m3u8'
-
-
-class RegionUnavailable(ValueError):
-    pass
-
-
 def parse_response(text):
     text = html.unescape(text).replace(r'\/', '/').replace(r'\u0026', '&').replace(r'\u002F', '/').replace(r'\u003d', '=')
     if 'not available in your country' in text.lower():
-        raise RegionUnavailable('Nova: vysielanie nie je dostupné v tvojej krajine.')
+        raise ValueError('Nova: vysielanie nie je dostupné v tvojej krajine.')
     for match in re.finditer(r'''(?:https?://|//)[^\s"'<>\\]+?\.m3u8(?:\?[^\s"'<>\\]*)?''', text, re.I):
         url = match.group(0)
         if url.startswith('//'):
@@ -74,19 +53,16 @@ def resolve(channel):
     try:
         with urlopen(Request(url, headers=headers), timeout=15) as response:
             stream = parse_response(response.read().decode('utf-8', errors='replace'))
-    except RegionUnavailable:
-        stream = backup_url(channel)
     except HTTPError as exc:
         if exc.code == 451:
-            stream = backup_url(channel)
-        elif exc.code in (401, 403):
+            raise ValueError('Nova: vysielanie nie je dostupné v tvojej krajine.') from None
+        if exc.code in (401, 403):
             raise ValueError('Nova: prístup k vysielaniu bol odmietnutý (HTTP %d).' % exc.code) from None
-        elif exc.code in (500, 502, 503, 504):
-            stream = backup_url(channel)
-        else:
-            raise
+        if exc.code in (500, 502, 503, 504):
+            raise ValueError('Nova: server je momentálne nedostupný (HTTP %d).' % exc.code) from None
+        raise
     except (URLError, TimeoutError):
-        stream = backup_url(channel)
+        raise ValueError('Nova: nepodarilo sa pripojiť k serveru.') from None
     if channel != 'nova_tn':
         stream += '|' + urlencode({'Referer': REFERER, 'X-Forwarded-For': headers['X-Forwarded-For']})
     return stream
