@@ -26,10 +26,14 @@ def backup_url(channel):
     return BACKUP_BASE + BACKUP_SLUGS[channel] + '/playlist/cze.m3u8'
 
 
+class RegionUnavailable(ValueError):
+    pass
+
+
 def parse_response(text):
     text = html.unescape(text).replace(r'\/', '/').replace(r'\u0026', '&').replace(r'\u002F', '/').replace(r'\u003d', '=')
     if 'not available in your country' in text.lower():
-        raise ValueError('Nova: vysielanie nie je dostupné v tvojej krajine.')
+        raise RegionUnavailable('Nova: vysielanie nie je dostupné v tvojej krajine.')
     for match in re.finditer(r'''(?:https?://|//)[^\s"'<>\\]+?\.m3u8(?:\?[^\s"'<>\\]*)?''', text, re.I):
         url = match.group(0)
         if url.startswith('//'):
@@ -48,12 +52,17 @@ def resolve(channel):
     try:
         with urlopen(Request(url, headers={'Accept': 'text/html,application/xhtml+xml', 'User-Agent': 'Mozilla/5.0'}), timeout=15) as response:
             stream = parse_response(response.read().decode('utf-8', errors='replace'))
-    except HTTPError as exc:
-        if exc.code in (401, 403, 451):
-            raise ValueError('Nova: prístup k vysielaniu bol odmietnutý (HTTP %d).' % exc.code) from None
-        if exc.code not in (500, 502, 503, 504):
-            raise
+    except RegionUnavailable:
         stream = backup_url(channel)
+    except HTTPError as exc:
+        if exc.code == 451:
+            stream = backup_url(channel)
+        elif exc.code in (401, 403):
+            raise ValueError('Nova: prístup k vysielaniu bol odmietnutý (HTTP %d).' % exc.code) from None
+        elif exc.code in (500, 502, 503, 504):
+            stream = backup_url(channel)
+        else:
+            raise
     except (URLError, TimeoutError):
         stream = backup_url(channel)
     if channel != 'nova_tn':
