@@ -41,22 +41,22 @@ def run():
             prepare(PROFILE)
             if action == 'epg':
                 epg.refresh(PROFILE, force=True)
-                dialog.ok('Freeview.sk', 'EPG aktualizované: '+epg.path(PROFILE))
+                dialog.ok('Telkuj.sk', 'EPG aktualizované: '+epg.path(PROFILE))
             elif action == 'guide':
                 dialog.textviewer(CHANNELS.get(channel, 'EPG'), epg.schedule(PROFILE, channel) or 'Program nie je dostupný. Aktualizuj EPG.')
             elif action == 'export':
                 try:
                     epg.refresh(PROFILE)
                 except Exception as exc:
-                    xbmc.log('[Freeview.sk] EPG: ' + str(exc), xbmc.LOGERROR)
-                    dialog.ok('Freeview.sk', 'EPG: ' + error_message(exc) + '\nM3U sa vytvorí aj bez aktualizácie EPG.')
+                    xbmc.log('[Telkuj.sk] EPG: ' + str(exc), xbmc.LOGERROR)
+                    dialog.ok('Telkuj.sk', 'EPG: ' + error_message(exc) + '\nM3U sa vytvorí aj bez aktualizácie EPG.')
                 path = export_playlist(PROFILE, ADDON_PATH)
-                dialog.ok('Freeview.sk', 'M3U playlist bol vytvorený:\n' + path + '\nEPG: ' + epg.path(PROFILE) + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
+                dialog.ok('Telkuj.sk', 'M3U playlist bol vytvorený:\n' + path + '\nEPG: ' + epg.path(PROFILE) + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
             elif action == 'paths':
-                dialog.ok('Freeview.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(PROFILE, 'freeview.m3u'))
+                dialog.ok('Telkuj.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(PROFILE, 'telkuj.m3u'))
         except Exception as exc:
-            xbmc.log('[Freeview.sk] ' + action + ': ' + str(exc), xbmc.LOGERROR)
-            dialog.ok('Freeview.sk', error_message(exc))
+            xbmc.log('[Telkuj.sk] ' + action + ': ' + str(exc), xbmc.LOGERROR)
+            dialog.ok('Telkuj.sk', error_message(exc))
         xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
         return
     if not channel:
