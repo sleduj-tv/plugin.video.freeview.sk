@@ -3,8 +3,8 @@ from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-CHANNELS = {'prima': 'Prima', 'prima_cool': 'Prima Cool', 'prima_zoom': 'Prima Zoom', 'prima_love': 'Prima Love', 'prima_max': 'Prima Max', 'prima_krimi': 'Prima Krimi', 'prima_news': 'CNN Prima NEWS', 'prima_star': 'Prima Star', 'prima_show': 'Prima Show'}
-PRODUCTS = {'prima': 'id-p111013', 'prima_cool': 'id-p111014', 'prima_zoom': 'id-p111015', 'prima_love': 'id-p111016', 'prima_max': 'id-p111017', 'prima_krimi': 'id-p432829', 'prima_news': 'id-p650443', 'prima_star': 'id-p846043', 'prima_show': 'id-p899572'}
+CHANNELS = {'prima': 'Prima', 'prima_cool': 'Prima Cool', 'prima_zoom': 'Prima Zoom', 'prima_love': 'Prima Love', 'prima_max': 'Prima Max', 'prima_krimi': 'Prima Krimi', 'prima_news': 'CNN Prima NEWS', 'prima_star': 'Prima Star', 'prima_show': 'Prima Show', 'prima_sport': 'Prima Sport'}
+PRODUCTS = {'prima': 'id-p111013', 'prima_cool': 'id-p111014', 'prima_zoom': 'id-p111015', 'prima_love': 'id-p111016', 'prima_max': 'id-p111017', 'prima_krimi': 'id-p432829', 'prima_news': 'id-p650443', 'prima_star': 'id-p846043', 'prima_show': 'id-p899572', 'prima_sport': 'id-p2490737'}
 ENDPOINT = 'https://api.play-backend.iprima.cz/api/v1/products/'
 
 
