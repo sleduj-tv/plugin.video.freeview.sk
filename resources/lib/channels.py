@@ -1,4 +1,4 @@
-from resources.lib import ct, joj, stvr, ta3, nova, markiza, prima
+from resources.lib import ct, joj, stvr, ta3, nova, markiza, prima, ocko
 
 CHANNELS = dict(ct.CHANNELS)
 CHANNELS.update(joj.CHANNELS)
@@ -7,9 +7,12 @@ CHANNELS.update(ta3.CHANNELS)
 CHANNELS.update(nova.CHANNELS)
 CHANNELS.update(markiza.CHANNELS)
 CHANNELS.update(prima.CHANNELS)
+CHANNELS.update(ocko.CHANNELS)
 
 
 def group(channel):
+    if channel in ocko.CHANNELS:
+        return 'Óčko'
     if channel in prima.CHANNELS:
         return 'Prima'
     if channel in markiza.CHANNELS:
@@ -36,4 +39,6 @@ def resolve(channel, joj_quality='0', stvr_format='0'):
         return markiza.resolve(channel), 'application/vnd.apple.mpegurl'
     if channel in prima.CHANNELS:
         return prima.resolve(channel), 'application/vnd.apple.mpegurl'
+    if channel in ocko.CHANNELS:
+        return ocko.resolve(channel), 'application/vnd.apple.mpegurl'
     raise ValueError('Neznáma stanica.')
