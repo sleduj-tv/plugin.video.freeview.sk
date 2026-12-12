@@ -12,7 +12,7 @@ from resources.lib.channels import CHANNELS
 
 BASE = 'http://programandroid.365dni.cz/android/'
 HEADERS = {'User-Agent': 'SMSTVP/1.7.3 (242;cs_CZ) HW/Redmi Note 7 Android/10 (QKQ1.190910.002)', 'Accept': 'application/xml,text/xml,*/*'}
-ALIASES = {'CH_1':['CT1'], 'CH_2':['CT2'], 'CH_4':['CT sport','CT4'], 'CH_24':['CT24'], 'CH_5':['CT :D','CT art','CT :D / CT art'], 'stvr_1':['Jednotka','STV1','STVR1'], 'stvr_2':['Dvojka','STV2','STVR2'], 'stvr_3':['STVR24','RTVS24',':24'], 'stvr_15':['STVR Sport','RTVS Sport',':Sport'], 'joj':['TV JOJ'], 'plus':['JOJ Plus','Plus'], 'wau':['JOJ Krimi','WAU'], 'nova_tn':['TN Live','Nova TN Live'], 'markiza_tn':['Markiza TN Live','TN Live SK'], 'prima_news':['CNN Prima News']}
+ALIASES = {'CH_1':['CT1'], 'CH_2':['CT2'], 'CH_4':['CT sport','CT4'], 'CH_24':['CT24'], 'CH_5':['CT :D','CT art','CT :D / CT art'], 'stvr_1':['Jednotka','STV1','STVR1'], 'stvr_2':['Dvojka','STV2','STVR2'], 'stvr_3':['STVR24','RTVS24',':24'], 'stvr_15':['STVR Sport','RTVS Sport',':Sport'], 'joj':['TV JOJ'], 'plus':['JOJ Plus','Plus'], 'wau':['JOJ Krimi','WAU'], 'nova_tn':['TN Live','Nova TN Live'], 'markiza_tn':['Markiza TN Live','TN Live SK'], 'prima_news':['CNN Prima News'], 'markiza_dajto':['Dajto','TV Dajto','Markiza Dajto','Dajto SK','Dajto (SK)']}
 
 def norm(s):
     s = unicodedata.normalize('NFKD', s or '').encode('ascii','ignore').decode().lower()
@@ -38,6 +38,12 @@ def mapping(root):
         if key == 'CH_5':
             for id in ('804','805'):
                 if any(a.get('id')==id for a in root.iter('a')) and id not in hits: hits.append(id)
+        elif key == 'markiza_dajto':
+            # HD/SD simulcasts share the same schedule. Prefer Slovak entries.
+            rows = [a for a in root.iter('a') if a.get('id') in hits]
+            if rows:
+                rows.sort(key=lambda a: (norm(a.findtext('p')) != 'slovenske', norm(a.findtext('n')) != 'dajto', 'hd' not in (a.findtext('n') or '').lower()))
+                hits = [rows[0].get('id')]
         elif len(set(hits)) != 1:
             continue  # ambiguous variants must not be silently selected
         for id in hits:
