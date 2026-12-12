@@ -21,9 +21,9 @@ HANDLE = int(sys.argv[1])
 
 def error_message(exc):
     if isinstance(exc, HTTPError):
-        return 'HTTP chyba zdroja EPG: ' + str(exc.code)
+        return 'HTTP chyba zdroja: ' + str(exc.code)
     if isinstance(exc, (URLError, TimeoutError)):
-        return 'Pripojenie k EPG zlyhalo: ' + str(exc)
+        return 'Pripojenie k zdroju zlyhalo: ' + str(exc)
     if isinstance(exc, ET.ParseError):
         return 'Zdroj EPG nevrátil platné XML: ' + str(exc)
     if isinstance(exc, OSError):
@@ -84,6 +84,7 @@ def run():
             try:
                 load_sweet(PROFILE)
             except Exception as exc:
+                xbmc.log('[Telkuj.sk] SWEET.TV catalogue: ' + error_message(exc), xbmc.LOGERROR)
                 xbmcgui.Dialog().ok('SWEET.TV', error_message(exc))
                 xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
                 return
