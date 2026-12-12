@@ -39,9 +39,9 @@ def group(channel):
     return 'Česká televize' if channel in ct.CHANNELS else ('STVR' if channel in stvr.CHANNELS else 'JOJ Group')
 
 
-def resolve(channel, joj_quality='0', stvr_format='0'):
+def resolve(channel, joj_quality='0', stvr_format='0', ct_quality='0'):
     if channel in ct.CHANNELS:
-        return ct.resolve(channel), 'video/mpeg'
+        return ct.resolve(channel, ct_quality), 'video/mpeg'
     if channel in joj.CHANNELS:
         return joj.resolve(channel, joj_quality), 'application/vnd.apple.mpegurl'
     if channel in stvr.CHANNELS:
