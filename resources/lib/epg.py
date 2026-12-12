@@ -118,7 +118,7 @@ def refresh(profile, force=False):
     try:
         add(sweet.programmes())
     except Exception as exc:
-        errors.append('SWEET.TV: ' + type(exc).__name__)
+        errors.append(str(exc) if isinstance(exc, ValueError) else 'SWEET.TV: ' + type(exc).__name__)
         add(p for p in old if p.get('channel') in sweet.CHANNELS)
     if not seen: raise ValueError('EPG: zdroje nevrátili program.')
     os.makedirs(profile,exist_ok=True)
