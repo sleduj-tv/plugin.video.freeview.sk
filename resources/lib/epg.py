@@ -7,10 +7,11 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from urllib.request import Request, urlopen
 from urllib.parse import urlencode
+from urllib.error import HTTPError, URLError
 from resources.lib.channels import CHANNELS
 
 BASE = 'http://programandroid.365dni.cz/android/'
-HEADERS = {'User-Agent': 'SMSTVP/1.7.3 (242;cs_CZ)', 'Accept': 'application/xml,text/xml,*/*'}
+HEADERS = {'User-Agent': 'SMSTVP/1.7.3 (242;cs_CZ) HW/Redmi Note 7 Android/10 (QKQ1.190910.002)', 'Accept': 'application/xml,text/xml,*/*'}
 ALIASES = {'CH_1':['CT1'], 'CH_2':['CT2'], 'CH_4':['CT sport','CT4'], 'CH_24':['CT24'], 'CH_5':['CT :D','CT art','CT :D / CT art'], 'stvr_1':['Jednotka','STV1','STVR1'], 'stvr_2':['Dvojka','STV2','STVR2'], 'stvr_3':['STVR24','RTVS24',':24'], 'stvr_15':['STVR Sport','RTVS Sport',':Sport'], 'joj':['TV JOJ'], 'plus':['JOJ Plus','Plus'], 'wau':['JOJ Krimi','WAU'], 'nova_tn':['TN Live','Nova TN Live'], 'markiza_tn':['Markiza TN Live','TN Live SK'], 'prima_news':['CNN Prima News']}
 
 def norm(s):
@@ -19,8 +20,15 @@ def norm(s):
     return re.sub(r'[^a-z0-9]','',s)
 
 def fetch(endpoint, params):
-    with urlopen(Request(BASE+endpoint+'?'+urlencode(params),headers=HEADERS),timeout=15) as r:
-        return ET.fromstring(r.read())
+    try:
+        with urlopen(Request(BASE+endpoint+'?'+urlencode(params, safe=','),headers=HEADERS),timeout=20) as r:
+            return ET.fromstring(r.read())
+    except HTTPError as exc:
+        raise ValueError(f'{endpoint}: HTTP {exc.code}') from exc
+    except (URLError, TimeoutError) as exc:
+        raise ValueError(f'{endpoint}: chyba pripojenia: {exc}') from exc
+    except ET.ParseError as exc:
+        raise ValueError(f'{endpoint}: neplatné XML ({exc})') from exc
 
 def mapping(root):
     result = {}
