@@ -39,15 +39,12 @@ def parse_response(data, channel):
     main = (root.get('streamUrls') or {}).get('main')
     raise ValueError('API nevrátilo dostupný stream. main: ' + type(main).__name__ + '; prázdny: ' + str(not main))
 
-QUALITIES = ('max1080p', 'max720p', 'max540p', 'max360p', 'max180p')
+QUALITIES = {'0': 'max1080p', '1': 'max720p', '2': 'max540p', '3': 'max360p', '4': 'max180p'}
 
-
-def resolve(channel, quality_index='0'):
+def resolve(channel, quality='0'):
     if channel not in CHANNELS:
         raise ValueError('Neznáma stanica')
-    index = str(quality_index)
-    quality = dict(zip(map(str, range(len(QUALITIES))), QUALITIES)).get(index, QUALITIES[0])
-    params = {'id': channel, 'qualities': json.dumps({'LIVE': quality}, separators=(',', ':'))}
+    params = {'id': channel, 'qualities': json.dumps({'LIVE': QUALITIES.get(str(quality), QUALITIES['0'])}, separators=(',', ':'))}
     url = ENDPOINT + '?' + urlencode(params, safe='{}:')
     with urlopen(Request(url, headers={'Accept': 'application/json'}), timeout=15) as response:
         data = json.load(response)
