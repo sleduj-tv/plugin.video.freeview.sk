@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 import xml.etree.ElementTree as ET
 
 BASE = 'https://sweet.tv/webapi/v2/public/sk-sk/free-tv/'
@@ -15,13 +16,23 @@ NOW = {}
 CACHE_SECONDS = 3600
 
 def request(url, payload=None):
-    headers = {'Accept': 'application/json'}
+    endpoint = urlsplit(url).path.rsplit('/', 1)[-1]
+    headers = {'Accept': 'application/json', 'User-Agent': 'Telkuj.sk/1.0.9 (Kodi)', 'Accept-Language': 'sk-SK,sk;q=0.9'}
+    if url.startswith(BASE):
+        headers['Referer'] = 'https://sweet.tv/sk-sk/free-tv'
     body = None
     if payload is not None:
         body = json.dumps(payload).encode('utf-8')
         headers['Content-Type'] = 'application/json'
-    with urlopen(Request(url, data=body, headers=headers), timeout=15) as response:
-        return json.load(response)
+    try:
+        with urlopen(Request(url, data=body, headers=headers), timeout=15) as response:
+            return json.load(response)
+    except HTTPError as exc:
+        raise ValueError(f'SWEET.TV {endpoint}: HTTP {exc.code}') from None
+    except (URLError, TimeoutError) as exc:
+        raise ValueError(f'SWEET.TV {endpoint}: chyba pripojenia ({type(exc).__name__})') from None
+    except (ValueError, UnicodeError):
+        raise ValueError(f'SWEET.TV {endpoint}: neplatná JSON odpoveď') from None
 
 def valid_url(value):
     if not isinstance(value, str):
