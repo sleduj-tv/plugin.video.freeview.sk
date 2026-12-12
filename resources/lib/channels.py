@@ -13,7 +13,13 @@ CHANNELS.update(lux.CHANNELS)
 CHANNELS.update(vantage.CHANNELS)
 CHANNELS.update(senzi.CHANNELS)
 CHANNELS.update(tivio.CHANNELS)
-CHANNELS.update(sweet.CHANNELS)
+TELKUJ_CHANNELS = dict(CHANNELS)
+
+def load_sweet(profile, force=False):
+    sweet.load(profile, force)
+    CHANNELS.clear()
+    CHANNELS.update(TELKUJ_CHANNELS)
+    CHANNELS.update(sweet.CHANNELS)
 
 
 def group(channel):
