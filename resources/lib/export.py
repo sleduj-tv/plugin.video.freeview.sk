@@ -2,7 +2,7 @@ import os
 from urllib.parse import urlencode
 from resources.lib.channels import CHANNELS
 
-BASE = 'plugin://plugin.video.freeview.sk/'
+BASE = 'plugin://plugin.video.telkuj.sk/'
 LOGO_NAMES = {'CH_1': 'ct1', 'CH_2': 'ct2', 'CH_4': 'ct4', 'CH_24': 'ct24', 'CH_5': 'ctdart', 'joj': 'joj', 'plus': 'plus', 'wau': 'wau', 'joj_news': 'joj24', 'stvr_1': 'stv1', 'stvr_2': 'stv2', 'stvr_3': 'spravy', 'stvr_15': 'stv3', 'ta3': 'ta3', 'nova': 'nova', 'nova_fun': 'novafun', 'nova_lady': 'novalady', 'nova_gold': 'novagold', 'nova_cinema': 'novacinema', 'nova_action': 'novaaction', 'nova_tn': 'tnlive'}
 
 LOGO_NAMES.update({'markiza': 'markiza', 'markiza_doma': 'doma', 'markiza_dajto': 'dajto', 'markiza_krimi': 'krimi', 'markiza_klasik': 'klasik', 'markiza_tn': 'markizatnlive'})
@@ -38,8 +38,8 @@ def logo_path(channel, profile, addon):
 
 def export_playlist(profile, addon):
     prepare(profile)
-    path = os.path.join(profile, 'freeview.m3u')
-    epg_file = os.path.join(profile, 'freeview.xml').replace('\\', '/')
+    path = os.path.join(profile, 'telkuj.m3u')
+    epg_file = os.path.join(profile, 'telkuj.xml').replace('\\', '/')
     lines = ['#EXTM3U x-tvg-url="' + epg_file.replace('"', '%22') + '"']
     for channel, name in CHANNELS.items():
         logo = logo_path(channel, profile, addon)
