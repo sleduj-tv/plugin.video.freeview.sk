@@ -43,12 +43,14 @@ def resolve(channel):
         raise ValueError('Neznáma stanica Nova.')
     base = 'https://mediatn.cms.nova.cz/' if channel == 'nova_tn' else REFERER
     url = base + 'embed/' + SLUGS[channel] + '?autoplay=1'
+    ip = genip()
     headers = {
         'Accept': 'text/html,application/xhtml+xml',
         'User-Agent': 'Mozilla/5.0',
         'Referer': REFERER,
         'Origin': REFERER.rstrip('/'),
-        'X-Forwarded-For': genip(),
+        'X-Forwarded-For': ip,
+        'CF-Connecting-IP': ip,
     }
     try:
         with urlopen(Request(url, headers=headers), timeout=15) as response:
@@ -64,5 +66,5 @@ def resolve(channel):
     except (URLError, TimeoutError):
         raise ValueError('Nova: nepodarilo sa pripojiť k serveru.') from None
     if channel != 'nova_tn':
-        stream += '|' + urlencode({'Referer': REFERER, 'X-Forwarded-For': headers['X-Forwarded-For']})
+        stream += '|' + urlencode({'Referer': REFERER, 'X-Forwarded-For': ip, 'CF-Connecting-IP': ip})
     return stream
