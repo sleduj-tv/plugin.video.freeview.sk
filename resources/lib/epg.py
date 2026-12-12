@@ -81,14 +81,14 @@ def parse_programmes(root, ids):
         if p.findtext('k'): ET.SubElement(e,'desc').text=p.findtext('k')
         yield e
 
-def path(profile): return os.path.join(profile,'freeview.xml')
+def path(profile): return os.path.join(profile,'telkuj.xml')
 
 def refresh(profile, force=False):
     target=path(profile)
     if not force and os.path.isfile(target) and time.time()-os.path.getmtime(target)<6*3600: return target
     ids=mapping(fetch('v6-tv.php',{'locale':'cs_CZ'}))
     if not ids: raise ValueError('EPG: nenašli sa zodpovedajúce stanice.')
-    root=ET.Element('tv',{'generator-info-name':'Freeview.sk','source-info-name':'TV.SMS.cz'})
+    root=ET.Element('tv',{'generator-info-name':'Telkuj.sk','source-info-name':'TV.SMS.cz'})
     for key,name in CHANNELS.items():
         ET.SubElement(ET.SubElement(root,'channel',id=key),'display-name').text=name
     seen=set()
