@@ -12,7 +12,7 @@ REFERER = 'https://media.cms.nova.cz/'
 # Backup URLs supplied by the user. Use only where distribution is authorized.
 BACKUP_SLUGS = {
     'nova': 'nova_avod',
-    'nova_fun': 'nova2_avod',
+    'nova_fun': 'nova_2_avod',
     'nova_lady': 'nova_lady_avod',
     'nova_gold': 'nova_gold_avod',
     'nova_cinema': 'nova_cinema_avod',
