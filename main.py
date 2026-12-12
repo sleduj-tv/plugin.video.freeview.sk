@@ -8,6 +8,7 @@ import xbmcgui
 import xbmcplugin
 from resources.lib.channels import CHANNELS, resolve
 
+from resources.lib import epg
 from resources.lib.export import prepare, logo_path, export_playlist
 
 ADDON = xbmcaddon.Addon()
@@ -24,9 +25,18 @@ def run():
     if action:
         dialog = xbmcgui.Dialog()
         try:
-            if action == 'export':
+            if action == 'epg':
+                epg.refresh(PROFILE, force=True)
+                dialog.ok('Freeview.sk', 'EPG aktualizované: '+epg.path(PROFILE))
+            elif action == 'guide':
+                dialog.textviewer(CHANNELS.get(channel, 'EPG'), epg.schedule(PROFILE, channel) or 'Program nie je dostupný. Aktualizuj EPG.')
+            elif action == 'export':
+                try:
+                    epg.refresh(PROFILE)
+                except Exception:
+                    dialog.notification('Freeview.sk', 'EPG sa nepodarilo aktualizovať.')
                 path = export_playlist(PROFILE, ADDON_PATH)
-                dialog.ok('Freeview.sk', 'M3U playlist bol vytvorený:\n' + path + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
+                dialog.ok('Freeview.sk', 'M3U playlist bol vytvorený:\n' + path + '\nEPG: ' + epg.path(PROFILE) + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
             elif action == 'paths':
                 dialog.ok('Freeview.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(PROFILE, 'freeview.m3u'))
         except Exception as exc:
@@ -37,13 +47,19 @@ def run():
     if not channel:
         xbmcplugin.setPluginCategory(HANDLE, 'Živé vysielanie')
         xbmcplugin.setContent(HANDLE, 'videos')
+        programmes = epg.current(PROFILE)
         for key, name in CHANNELS.items():
-            item = xbmcgui.ListItem(label=name)
+            programme = programmes.get(key)
+            title = programme.findtext('title', '') if programme is not None else ''
+            item = xbmcgui.ListItem(label=name + (' — ' + title if title else ''))
+            if programme is not None:
+                item.setInfo('video', {'title': name + ' — ' + title, 'plot': programme.findtext('desc', '')})
+            item.addContextMenuItems([('TV program', 'RunPlugin(' + BASE + '?' + urlencode({'action':'guide','channel':key}) + ')')])
             item.setProperty('IsPlayable', 'true')
             logo = logo_path(key, PROFILE, ADDON_PATH) or os.path.join(ADDON_PATH, 'icon.png')
             item.setArt({'thumb': logo, 'icon': logo, 'poster': logo, 'landscape': logo})
             xbmcplugin.addDirectoryItem(HANDLE, BASE + '?' + urlencode({'channel': key}), item, False)
-        for action_id, label in [('export', 'Vytvoriť M3U playlist pre PVR'), ('paths', 'Zobraziť priečinky a cestu k playlistu')]:
+        for action_id, label in [('epg', 'Aktualizovať EPG'), ('export', 'Vytvoriť M3U playlist pre PVR'), ('paths', 'Zobraziť priečinky a cestu k playlistu')]:
             item = xbmcgui.ListItem(label=label)
             logo = os.path.join(ADDON_PATH, 'icon.png')
             item.setArt({'thumb': logo, 'icon': logo, 'poster': logo, 'landscape': logo})
