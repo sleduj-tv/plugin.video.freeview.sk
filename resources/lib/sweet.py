@@ -3,12 +3,25 @@ import json
 import os
 import time
 from datetime import datetime, timezone
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 import xml.etree.ElementTree as ET
 
+REGION = 'sk-sk'
+LANG = 'sk'
 BASE = 'https://sweet.tv/webapi/v2/public/sk-sk/free-tv/'
+
+def configure(value):
+    global REGION, LANG, BASE
+    region = 'cz-cs' if str(value) in ('1', 'cz-cs') else 'sk-sk'
+    if region != REGION:
+        CHANNELS.clear(); LOGOS.clear(); NOW.clear()
+    REGION = region
+    LANG = 'cs' if region == 'cz-cs' else 'sk'
+    BASE = 'https://sweet.tv/webapi/v2/public/' + REGION + '/free-tv/'
+
 PLAY = 'https://api.sweet.tv/TvService/OpenStream.json'
 CHANNELS = {}
 LOGOS = {}
@@ -17,9 +30,9 @@ CACHE_SECONDS = 3600
 
 def request(url, payload=None):
     endpoint = urlsplit(url).path.rsplit('/', 1)[-1]
-    headers = {'Accept': 'application/json', 'User-Agent': 'Telkuj.sk/1.0.9 (Kodi)', 'Accept-Language': 'sk-SK,sk;q=0.9'}
+    headers = {'Accept': 'application/json', 'User-Agent': 'Telkuj.sk/1.0.10 (Kodi)', 'Accept-Language': 'cs-CZ,cs;q=0.9' if LANG == 'cs' else 'sk-SK,sk;q=0.9'}
     if url.startswith(BASE):
-        headers['Referer'] = 'https://sweet.tv/sk-sk/free-tv'
+        headers['Referer'] = 'https://sweet.tv/' + REGION + '/free-tv'
     body = None
     if payload is not None:
         body = json.dumps(payload).encode('utf-8')
@@ -58,7 +71,7 @@ def parse_catalogue(data):
 
 def load(profile, force=False):
     os.makedirs(profile, exist_ok=True)
-    path = os.path.join(profile, 'sweet_catalogue.json')
+    path = os.path.join(profile, 'sweet_catalogue_' + REGION + '.json')
     cached = None
     try:
         with open(path, encoding='utf-8') as f:
@@ -110,12 +123,60 @@ def parse_epg(data, allowed):
             except (KeyError, ValueError, TypeError, OverflowError, OSError):
                 continue
             node = ET.Element('programme', channel=key, start=start.strftime('%Y%m%d%H%M%S +0000'), stop=stop.strftime('%Y%m%d%H%M%S +0000'))
-            ET.SubElement(node, 'title', lang='sk').text = title
+            ET.SubElement(node, 'title', lang=LANG).text = title
             yield node
+
+def daily_url(channel, day):
+    # The bootstrap advertises this template; channel ID and full_date
+    # are inferred from the supplied selectedChannelPayload.
+    return 'https://staticeu.sweet.tv/tv/epg/v3/{}/{}/{}.json'.format(
+        channel[6:], day, LANG)
+
+
+def parse_daily(data, key, day):
+    # Accept only explicitly identified programme arrays and known time fields.
+    if isinstance(data, list):
+        rows = data
+    elif isinstance(data, dict):
+        if 'channels' in data:
+            return list(parse_epg(data, {key}))
+        if data.get('channel_id') is not None and str(data['channel_id']) != key[6:]:
+            return []
+        rows = data.get('programs') or data.get('epg') or data.get('items') or data.get('epgItems') or data.get(day) or []
+        if isinstance(rows, dict):
+            rows = rows.get(day, [])
+    else:
+        return []
+    if not isinstance(rows, list):
+        return []
+    return list(parse_epg({'channels': [{'channel_id': int(key[6:]), 'programs': [p for p in rows if isinstance(p, dict)]}]}, {key}))
+
 
 def programmes():
     keys = list(CHANNELS)
-    for i in range(0, len(keys), 15):
-        batch = keys[i:i+15]
-        query = urlencode({'channel_ids': ','.join(k[6:] for k in batch), 'date': datetime.now().strftime('%d-%m-%Y')}, safe=',')
+    day = datetime.now().strftime('%d-%m-%Y')
+    if not keys:
+        return
+    def daily(key):
+        try:
+            return parse_daily(request(daily_url(key, day)), key, day)
+        except (ValueError, KeyError, TypeError):
+            return []
+    # Probe one channel first: avoid dozens of requests if the static
+    # endpoint is unavailable or uses an unknown response schema.
+    first = daily(keys[0])
+    missing = []
+    if first:
+        yield from first
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for key, rows in zip(keys[1:], pool.map(daily, keys[1:])):
+                if rows:
+                    yield from rows
+                else:
+                    missing.append(key)
+    else:
+        missing = keys
+    for i in range(0, len(missing), 15):
+        batch = missing[i:i+15]
+        query = urlencode({'channel_ids': ','.join(k[6:] for k in batch), 'date': day}, safe=',')
         yield from parse_epg(request(BASE + 'epg-now?' + query), set(batch))
