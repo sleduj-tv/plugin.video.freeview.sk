@@ -9,4 +9,11 @@
     <category label="STVR">
         <setting id="stvr_format" type="enum" label="Format vysielania STVR" values="M3U8 (HLS)|MPD (MPEG-DASH)" default="0" />
     </category>
+    <category label="SWEET.TV">
+        <setting id="sweet_region" type="enum" label="Verzia SWEET.TV" values="Slovensko (SK)|Česko (CZ)" default="0" />
+    </category>
+    <category label="Export M3U a EPG">
+        <setting id="m3u_folder" type="folder" label="Priečinok pre M3U playlist" default="" source="local" option="writeable" />
+        <setting id="epg_folder" type="folder" label="Priečinok pre EPG (XMLTV)" default="" source="local" option="writeable" />
+    </category>
 </settings>
