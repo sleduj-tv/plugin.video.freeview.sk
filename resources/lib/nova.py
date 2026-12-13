@@ -1,6 +1,4 @@
 import html
-import ipaddress
-import random
 import re
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -9,20 +7,6 @@ from urllib.error import HTTPError, URLError
 CHANNELS = {'nova': 'Nova', 'nova_fun': 'Nova Fun', 'nova_lady': 'Nova Lady', 'nova_gold': 'Nova Krimi', 'nova_cinema': 'Nova Cinema', 'nova_action': 'Nova Action', 'nova_tn': 'TN Live'}
 SLUGS = {'nova': 'nova-live', 'nova_fun': 'nova-2-live', 'nova_lady': 'nova-lady-live', 'nova_gold': 'nova-gold-live', 'nova_cinema': 'nova-cinema-live', 'nova_action': 'nova-action-live', 'nova_tn': 'ETpdC5paJa8'}
 REFERER = 'https://media.cms.nova.cz/'
-
-# Rozsahy IP adries (T-Mobile, Vodafone, O2 CZ) pre hlavicku X-Forwarded-For
-RANGES = [
-    '212.65.192.0/18', '213.210.128.0/18', '37.48.0.0/18', '62.168.0.0/18',      # T-Mobile
-    '141.170.128.0/18', '178.77.192.0/18', '213.192.0.0/18', '213.220.192.0/18',  # Vodafone
-    '83.208.64.0/18', '88.83.160.0/19', '90.176.64.0/18', '85.193.0.0/18',        # O2
-]
-
-
-def genip():
-    net = ipaddress.IPv4Network(random.choice(RANGES))
-    # nahodna hostitelska adresa bez vytvarania zoznamu vsetkych IP
-    return str(net.network_address + random.randint(1, net.num_addresses - 2))
-
 
 def parse_response(text):
     text = html.unescape(text).replace(r'\/', '/').replace(r'\u0026', '&').replace(r'\u002F', '/').replace(r'\u003d', '=')
@@ -43,14 +27,11 @@ def resolve(channel):
         raise ValueError('Neznáma stanica Nova.')
     base = 'https://mediatn.cms.nova.cz/' if channel == 'nova_tn' else REFERER
     url = base + 'embed/' + SLUGS[channel] + '?autoplay=1'
-    ip = genip()
     headers = {
         'Accept': 'text/html,application/xhtml+xml',
         'User-Agent': 'Mozilla/5.0',
         'Referer': REFERER,
         'Origin': REFERER.rstrip('/'),
-        'X-Forwarded-For': ip,
-        'CF-Connecting-IP': ip,
     }
     try:
         with urlopen(Request(url, headers=headers), timeout=15) as response:
@@ -66,5 +47,5 @@ def resolve(channel):
     except (URLError, TimeoutError):
         raise ValueError('Nova: nepodarilo sa pripojiť k serveru.') from None
     if channel != 'nova_tn':
-        stream += '|' + urlencode({'Referer': REFERER, 'X-Forwarded-For': ip, 'CF-Connecting-IP': ip})
+        stream += '|' + urlencode({'Referer': REFERER})
     return stream
