@@ -37,10 +37,12 @@ def logo_path(channel, profile, addon):
             return path
     return sweet.LOGOS.get(channel, '')
 
-def export_playlist(profile, addon):
+def export_playlist(profile, addon, folder=None, epg_folder=None):
     prepare(profile)
-    path = os.path.join(profile, 'telkuj.m3u')
-    epg_file = os.path.join(profile, 'telkuj.xml').replace('\\', '/')
+    folder = folder or profile
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, 'telkuj.m3u')
+    epg_file = os.path.join(epg_folder or profile, 'telkuj.xml').replace('\\', '/')
     lines = ['#EXTM3U x-tvg-url="' + epg_file.replace('"', '%22') + '"']
     for channel, name in CHANNELS.items():
         logo = logo_path(channel, profile, addon)
