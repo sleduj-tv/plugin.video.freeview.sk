@@ -82,24 +82,25 @@ def parse_programmes(root, ids):
         if p.findtext('k'): ET.SubElement(e,'desc').text=p.findtext('k')
         yield e
 
-def path(profile): return os.path.join(profile,'telkuj.xml')
+def path(profile, folder=None): return os.path.join(folder or profile,'telkuj.xml')
 
-def refresh(profile, force=False):
-    target=path(profile)
+def refresh(profile, force=False, folder=None):
+    target=path(profile, folder)
     # FAST schedules are short; refresh the shared guide every 30 minutes.
     if not force and os.path.isfile(target) and time.time()-os.path.getmtime(target)<1800:
         try:
-            if {n.get('id') for n in ET.parse(target).getroot().iter('channel')} == set(CHANNELS):
+            cached_root = ET.parse(target).getroot()
+            if cached_root.get('source-info-url') == sweet.BASE and {n.get('id') for n in cached_root.iter('channel')} == set(CHANNELS):
                 return target
         except (OSError, ET.ParseError):
             pass
-    root=ET.Element('tv',{'generator-info-name':'Telkuj.sk','source-info-name':'TV.SMS.cz + SWEET.TV'})
+    root=ET.Element('tv',{'generator-info-name':'Telkuj.sk','source-info-name':'TV.SMS.cz + SWEET.TV','source-info-url':sweet.BASE})
     for key,name in CHANNELS.items():
         node=ET.SubElement(root,'channel',id=key)
         ET.SubElement(node,'display-name').text=name
         if sweet.LOGOS.get(key): ET.SubElement(node,'icon',src=sweet.LOGOS[key])
     errors=[]
-    old=read(profile)
+    old=read(profile, folder)
     seen=set()
     def add(rows):
         for p in rows:
@@ -121,24 +122,27 @@ def refresh(profile, force=False):
         errors.append(str(exc) if isinstance(exc, ValueError) else 'SWEET.TV: ' + type(exc).__name__)
         add(p for p in old if p.get('channel') in sweet.CHANNELS)
     if not seen: raise ValueError('EPG: zdroje nevrátili program.')
-    os.makedirs(profile,exist_ok=True)
+    os.makedirs(os.path.dirname(target),exist_ok=True)
     ET.ElementTree(root).write(target+'.tmp',encoding='utf-8',xml_declaration=True)
     os.replace(target+'.tmp',target)
     if errors: raise ValueError('EPG čiastočne aktualizované: ' + '; '.join(errors))
     return target
 
-def read(profile):
-    try: return list(ET.parse(path(profile)).getroot().iter('programme'))
+def read(profile, folder=None):
+    try:
+        root = ET.parse(path(profile, folder)).getroot()
+        same_region = root.get('source-info-url') == sweet.BASE
+        return [p for p in root.iter('programme') if same_region or not p.get('channel','').startswith('sweet_')]
     except (OSError,ET.ParseError): return []
 
-def current(profile):
+def current(profile, folder=None):
     now=datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S +0000')
-    return {p.get('channel'):p for p in read(profile) if p.get('start')<=now<p.get('stop')}
+    return {p.get('channel'):p for p in read(profile, folder) if p.get('start')<=now<p.get('stop')}
 
-def schedule(profile,key):
+def schedule(profile,key,folder=None):
     now=datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S +0000')
     rows=[]
-    for p in sorted(read(profile),key=lambda p:p.get('start')):
+    for p in sorted(read(profile, folder),key=lambda p:p.get('start')):
         if p.get('channel')!=key or p.get('stop')<=now: continue
         dt=datetime.strptime(p.get('start'),'%Y%m%d%H%M%S %z').astimezone()
         rows.append(dt.strftime('%d.%m. %H:%M')+'  '+p.findtext('title',''))
