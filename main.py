@@ -31,7 +31,15 @@ def error_message(exc):
     return type(exc).__name__ + ': ' + str(exc)
 
 
+def export_folder(setting):
+    value = ADDON.getSetting(setting).strip()
+    return xbmcvfs.translatePath(value) if value else PROFILE
+
+
 def run():
+    m3u_folder = export_folder('m3u_folder')
+    epg_folder = export_folder('epg_folder')
+    sweet.configure(ADDON.getSetting('sweet_region'))
     args = parse_qs(sys.argv[2].lstrip('?'))
     channel = args.get('channel', [''])[0]
     action = args.get('action', [''])[0]
@@ -42,22 +50,22 @@ def run():
             if action in ('epg', 'export'):
                 load_sweet(PROFILE)
             if action == 'epg':
-                epg.refresh(PROFILE, force=True)
-                dialog.ok('Telkuj.sk', 'EPG aktualizované: '+epg.path(PROFILE))
+                epg.refresh(PROFILE, force=True, folder=epg_folder)
+                dialog.ok('Telkuj.sk', 'EPG aktualizované: '+epg.path(PROFILE, epg_folder))
             elif action == 'guide':
                 if channel.startswith('sweet_'):
                     load_sweet(PROFILE)
-                dialog.textviewer(CHANNELS.get(channel, 'EPG'), epg.schedule(PROFILE, channel) or 'Program nie je dostupný. Aktualizuj EPG.')
+                dialog.textviewer(CHANNELS.get(channel, 'EPG'), epg.schedule(PROFILE, channel, epg_folder) or 'Program nie je dostupný. Aktualizuj EPG.')
             elif action == 'export':
                 try:
-                    epg.refresh(PROFILE)
+                    epg.refresh(PROFILE, folder=epg_folder)
                 except Exception as exc:
                     xbmc.log('[Telkuj.sk] EPG: ' + str(exc), xbmc.LOGERROR)
                     dialog.ok('Telkuj.sk', 'EPG: ' + error_message(exc) + '\nM3U sa vytvorí aj bez aktualizácie EPG.')
-                path = export_playlist(PROFILE, ADDON_PATH)
-                dialog.ok('Telkuj.sk', 'M3U playlist bol vytvorený:\n' + path + '\nEPG: ' + epg.path(PROFILE) + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
+                path = export_playlist(PROFILE, ADDON_PATH, m3u_folder, epg_folder)
+                dialog.ok('Telkuj.sk', 'M3U playlist bol vytvorený:\n' + path + '\nEPG: ' + epg.path(PROFILE, epg_folder) + '\nV IPTV Simple Client vyber lokálny M3U súbor.')
             elif action == 'paths':
-                dialog.ok('Telkuj.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(PROFILE, 'telkuj.m3u'))
+                dialog.ok('Telkuj.sk', 'Logá:\n' + prepare(PROFILE) + '\nPlaylist:\n' + os.path.join(m3u_folder, 'telkuj.m3u') + '\nEPG:\n' + epg.path(PROFILE, epg_folder))
         except Exception as exc:
             xbmc.log('[Telkuj.sk] ' + action + ': ' + str(exc), xbmc.LOGERROR)
             dialog.ok('Telkuj.sk', error_message(exc))
@@ -89,10 +97,10 @@ def run():
                 xbmcplugin.endOfDirectory(HANDLE, succeeded=False)
                 return
         xbmcplugin.setContent(HANDLE, 'videos')
-        programmes = epg.current(PROFILE)
+        programmes = epg.current(PROFILE, epg_folder)
         for key, name in (sweet.CHANNELS if category == 'sweet' else {k: v for k, v in CHANNELS.items() if k not in sweet.CHANNELS}).items():
             programme = programmes.get(key)
-            title = programme.findtext('title', '') if programme is not None else ''
+            title = programme.findtext('title', '') if programme is not None else (sweet.NOW.get(key, '') if category == 'sweet' else '')
             item = xbmcgui.ListItem(label=name + (' — ' + title if title else ''))
             if programme is not None:
                 item.setInfo('video', {'title': name + ' — ' + title, 'plot': programme.findtext('desc', '')})
