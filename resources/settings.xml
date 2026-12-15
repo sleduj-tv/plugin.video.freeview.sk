@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <settings>
-    <category label="Česká televize">
+    <category label="ČT">
         <setting id="ct_quality" type="enum" label="Kvalita vysielania ČT" values="1080p|720p|540p|360p|180p" default="0" />
     </category>
-    <category label="JOJ Group">
-        <setting id="joj_source" type="enum" label="Zdroj vysielania JOJ" values="Pôvodný zdroj (JOJ CDN)|Nový zdroj (WEB)" default="0" />
+    <category label="JOJ">
+        <setting id="joj_source" type="enum" label="Zdroj vysielania JOJ" values="Pôvodný zdroj (JOJ CDN)|Nový zdroj (Tivio)" default="0" />
         <setting id="joj_quality" type="enum" label="Kvalita vysielania JOJ" values="1080p|720p|404p" default="0" />
+    </category>
+    <category label="Nova">
+        <setting id="nova_use_proxy" type="bool" label="Použiť proxy pre Nova" default="false" />
     </category>
     <category label="STVR">
         <setting id="stvr_format" type="enum" label="Format vysielania STVR" values="M3U8 (HLS)|MPD (MPEG-DASH)" default="0" />
