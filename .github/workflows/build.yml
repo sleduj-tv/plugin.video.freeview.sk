@@ -13,22 +13,45 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
           fetch-depth: 1
       - uses: actions/configure-pages@v5
-        id: pages
       - name: Build Kodi repository
         env:
-          PAGES_URL: ${{ steps.pages.outputs.base_url }}
+          REPO_URL: https://raw.githubusercontent.com/${{ github.repository }}/gh-pages
         run: python3 tools/build_repo.py
       - name: Verify generated repository
         run: |
           test -s site/addons.xml
-          test -s site/addons.xml.md5
+          (cd site && echo "$(cat addons.xml.sha256)  addons.xml" | sha256sum -c -)
           find site -type f -print
+      - name: Publish generated files to gh-pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/telkuj-publish"
+          mkdir -p "$dest"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch --depth=1 origin gh-pages
+            git worktree add --detach "$dest" FETCH_HEAD
+          else
+            git worktree add --detach "$dest" HEAD
+            git -C "$dest" switch --orphan gh-pages
+          fi
+          rsync -a --delete --exclude='/.git' site/ "$dest/"
+          git -C "$dest" config user.name 'github-actions[bot]'
+          git -C "$dest" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$dest" add -A
+          if ! git -C "$dest" diff --cached --quiet; then
+            git -C "$dest" commit -m "Publish Kodi repository from $GITHUB_SHA"
+          fi
+          git -C "$dest" push origin HEAD:refs/heads/gh-pages
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
