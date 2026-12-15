@@ -26,11 +26,11 @@ def main():
     files = [(n, (ROOT / n).read_bytes()) for n in ('addon.xml','main.py','icon.png','LICENSE','README.md') if (ROOT / n).is_file()]
     files += [(p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in sorted((ROOT / 'resources').rglob('*')) if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc']
     package(addon, files)
-    repo = ET.Element('addon', id=REPO, name='Telkuj.sk Repository', version='1.0.0', **{'provider-name':'sleduj-tv'})
+    repo = ET.Element('addon', id=REPO, name='Telkuj.sk Repository', version='1.0.1', **{'provider-name':'sleduj-tv'})
     ext = ET.SubElement(repo,'extension',point='xbmc.addon.repository',name='Telkuj.sk Repository')
     directory = ET.SubElement(ext,'dir')
     ET.SubElement(directory,'info',compressed='false').text = BASE + '/addons.xml'
-    ET.SubElement(directory,'checksum').text = BASE + '/addons.xml.md5'
+    ET.SubElement(directory,'checksum',verify='sha256').text = BASE + '/addons.xml.sha256'
     ET.SubElement(directory,'datadir',zip='true').text = BASE + '/'
     meta = ET.SubElement(repo,'extension',point='xbmc.addon.metadata')
     ET.SubElement(meta,'summary',lang='en_GB').text = 'Telkuj.sk repository'
@@ -42,6 +42,7 @@ def main():
     data = xml(index)
     (OUT/'addons.xml').write_bytes(data)
     (OUT/'addons.xml.md5').write_text(hashlib.md5(data).hexdigest(),encoding='ascii')
+    (OUT/'addons.xml.sha256').write_text(hashlib.sha256(data).hexdigest() + '\n',encoding='ascii')
     (OUT/'.nojekyll').touch()
     # Kodi file manager needs explicit links; Pages has no directory listing.
     shutil.copyfile(repo_zip, OUT / repo_zip.name)
