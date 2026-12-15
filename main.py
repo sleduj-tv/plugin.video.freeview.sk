@@ -1,3 +1,4 @@
+import json
 import sys
 import os
 import xml.etree.ElementTree as ET
@@ -10,7 +11,7 @@ import xbmcgui
 import xbmcplugin
 from resources.lib.channels import CHANNELS, resolve, load_sweet
 
-from resources.lib import epg, sweet
+from resources.lib import epg, sweet, joj
 from resources.lib.export import prepare, logo_path, export_playlist
 
 ADDON = xbmcaddon.Addon()
@@ -114,12 +115,22 @@ def run():
     try:
         if channel.startswith('sweet_'):
             load_sweet(PROFILE)
-        stream, mime = resolve(channel, ADDON.getSetting('joj_quality'), ADDON.getSetting('stvr_format'), ADDON.getSetting('ct_quality'))
+        joj_source = ADDON.getSetting('joj_source')
+        joj_quality = ADDON.getSetting('joj_quality')
+        new_joj = joj.uses_new_source(channel, joj_source)
+        if new_joj and not xbmc.getCondVisibility('System.HasAddon(inputstream.adaptive)'):
+            raise ValueError('Pre nový zdroj JOJ nainštaluj a povoľ InputStream Adaptive alebo vyber pôvodný zdroj.')
+        stream, mime = resolve(channel, joj_quality, ADDON.getSetting('stvr_format'), ADDON.getSetting('ct_quality'), joj_source)
         item = xbmcgui.ListItem(label=CHANNELS[channel], path=stream)
         if mime == 'application/dash+xml':
             if not xbmc.getCondVisibility('System.HasAddon(inputstream.adaptive)'):
                 raise ValueError('Pre MPD nainštaluj a povoľ InputStream Adaptive alebo vyber M3U8 v nastaveniach.')
             item.setProperty('inputstream', 'inputstream.adaptive')
+        if new_joj:
+            item.setProperty('inputstream', 'inputstream.adaptive')
+            item.setProperty('inputstream.adaptive.stream_selection_type', 'fixed-res')
+            item.setProperty('inputstream.adaptive.config', json.dumps({
+                'resolution_limit': joj.RESOLUTIONS.get(joj_quality, '1920x1080')}))
         item.setMimeType(mime)
         item.setContentLookup(False)
         xbmcplugin.setResolvedUrl(HANDLE, True, item)
