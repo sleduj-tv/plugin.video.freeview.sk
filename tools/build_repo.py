@@ -25,6 +25,25 @@ def main():
     assert addon.attrib['id'] == 'plugin.video.telkuj.sk'
     files = [(n, (ROOT / n).read_bytes()) for n in ('addon.xml','main.py','icon.png','LICENSE','README.md') if (ROOT / n).is_file()]
     files += [(p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in sorted((ROOT / 'resources').rglob('*')) if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc']
+    # Publish artwork separately for Kodi repository browsing and include it in ZIP.
+    packaged = {name for name, _ in files}
+    for asset in addon.findall('./extension/assets/*'):
+        if not asset.text or not asset.text.strip():
+            continue
+        relative = Path(asset.text.strip())
+        if relative.is_absolute() or '..' in relative.parts:
+            raise ValueError(f'Invalid artwork path: {relative}')
+        source = ROOT / relative
+        if not source.is_file():
+            print(f'Warning: artwork not found: {relative}')
+            continue
+        target = OUT / addon.attrib['id'] / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
+        name = relative.as_posix()
+        if name not in packaged:
+            files.append((name, source.read_bytes()))
+            packaged.add(name)
     package(addon, files)
     repo = ET.Element('addon', id=REPO, name='Telkuj.sk Repository', version='1.0.1', **{'provider-name':'sleduj-tv'})
     ext = ET.SubElement(repo,'extension',point='xbmc.addon.repository',name='Telkuj.sk Repository')
