@@ -7,7 +7,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'site'
-BASE = os.environ.get('PAGES_URL', 'https://sleduj-tv.github.io/plugin.video.telkuj.sk').rstrip('/')
+BASE = os.environ.get('REPO_URL', 'https://raw.githubusercontent.com/sleduj-tv/plugin.video.telkuj.sk/gh-pages').rstrip('/')
 REPO = 'repository.telkuj.sk'
 
 def package(node, files):
@@ -45,7 +45,7 @@ def main():
             files.append((name, source.read_bytes()))
             packaged.add(name)
     package(addon, files)
-    repo = ET.Element('addon', id=REPO, name='Telkuj.sk Repository', version='1.0.1', **{'provider-name':'sleduj-tv'})
+    repo = ET.Element('addon', id=REPO, name='Telkuj.sk Repository', version='1.0.2', **{'provider-name':'sleduj-tv'})
     ext = ET.SubElement(repo,'extension',point='xbmc.addon.repository',name='Telkuj.sk Repository')
     directory = ET.SubElement(ext,'dir')
     ET.SubElement(directory,'info',compressed='false').text = BASE + '/addons.xml'
