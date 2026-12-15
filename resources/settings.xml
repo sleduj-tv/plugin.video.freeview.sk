@@ -4,6 +4,7 @@
         <setting id="ct_quality" type="enum" label="Kvalita vysielania ČT" values="1080p|720p|540p|360p|180p" default="0" />
     </category>
     <category label="JOJ Group">
+        <setting id="joj_source" type="enum" label="Zdroj vysielania JOJ" values="Pôvodný zdroj (JOJ CDN)|Nový zdroj (WEB)" default="0" />
         <setting id="joj_quality" type="enum" label="Kvalita vysielania JOJ" values="1080p|720p|404p" default="0" />
     </category>
     <category label="STVR">
