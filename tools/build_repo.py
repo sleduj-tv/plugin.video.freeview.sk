@@ -1,5 +1,6 @@
 import hashlib
 import os
+import shutil
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -42,6 +43,17 @@ def main():
     (OUT/'addons.xml').write_bytes(data)
     (OUT/'addons.xml.md5').write_text(hashlib.md5(data).hexdigest(),encoding='ascii')
     (OUT/'.nojekyll').touch()
-    (OUT/'index.html').write_text(f'<!doctype html><meta charset="utf-8"><title>Telkuj.sk</title><h1>Telkuj.sk</h1><p><a href="{REPO}/{repo_zip.name}">Kodi repository ZIP</a></p>',encoding='utf-8')
+    # Kodi file manager needs explicit links; Pages has no directory listing.
+    shutil.copyfile(repo_zip, OUT / repo_zip.name)
+    (OUT / 'index.html').write_text(
+        f'<!doctype html><html><head><meta charset="utf-8"><title>Index of /</title></head>'
+        f'<body><h1>Index of /</h1><pre><a href="{repo_zip.name}">{repo_zip.name}</a>\n</pre></body></html>',
+        encoding='utf-8')
+    for folder in (OUT / REPO, OUT / addon.attrib['id']):
+        links = '\n'.join(f'<a href="{p.name}">{p.name}</a>' for p in sorted(folder.glob('*.zip')))
+        (folder / 'index.html').write_text(
+            f'<!doctype html><html><head><meta charset="utf-8"><title>Index of /{folder.name}/</title></head>'
+            f'<body><h1>Index of /{folder.name}/</h1><pre><a href="../">../</a>\n{links}\n</pre></body></html>',
+            encoding='utf-8')
 
 if __name__ == '__main__': main()
