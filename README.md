@@ -1,11 +1,12 @@
 # telkuj.sk
 Doplnok na sledovanie bezplatných slovenských a českých televízii z webu.
 
-NA NAJNOVŠIU VERZIU!!!
+NA NAJNOVŠIU VERZIU!!! (21+)
 
-download zip - https://github.com/sleduj-tv/plugin.video.telkuj.sk/archive/refs/heads/main.zip
+KODI REPO - https://sleduj-tv.github.io/plugin.video.telkuj.sk/
 
 # Changelog
+- vytvorene kodi repo, planovane upravy
 - pridane cesky/slovensky vyber sweet, opravene epg, zmazany proxy pokus o obidenie geoblocku nova
 - pridane sweet.tv fast kanaly
 - premenovany doplnok z freeview.sk na telkuj.sk
