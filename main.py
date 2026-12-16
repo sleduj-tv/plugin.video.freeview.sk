@@ -102,7 +102,8 @@ def run():
         for key, name in (sweet.CHANNELS if category == 'sweet' else {k: v for k, v in CHANNELS.items() if k not in sweet.CHANNELS}).items():
             programme = programmes.get(key)
             title = programme.findtext('title', '') if programme is not None else (sweet.NOW.get(key, '') if category == 'sweet' else '')
-            item = xbmcgui.ListItem(label=name + (' — ' + title if title else ''))
+            label = name + (' — [COLOR yellow]' + title + '[/COLOR]' if title else '')
+            item = xbmcgui.ListItem(label=label)
             if programme is not None:
                 item.setInfo('video', {'title': name + ' — ' + title, 'plot': programme.findtext('desc', '')})
             item.addContextMenuItems([('TV program', 'RunPlugin(' + BASE + '?' + urlencode({'action':'guide','channel':key}) + ')')])
