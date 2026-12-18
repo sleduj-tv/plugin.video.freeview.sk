@@ -9,7 +9,7 @@ from urllib.error import HTTPError, URLError
 CHANNELS = {'prima': 'Prima', 'prima_cool': 'Prima Cool', 'prima_zoom': 'Prima Zoom', 'prima_love': 'Prima Love', 'prima_max': 'Prima Max', 'prima_krimi': 'Prima Krimi', 'prima_news': 'CNN Prima NEWS', 'prima_star': 'Prima Star', 'prima_show': 'Prima Show', 'prima_sport': 'Prima Sport'}
 PRODUCTS = {'prima': 'id-p111013', 'prima_cool': 'id-p111014', 'prima_zoom': 'id-p111015', 'prima_love': 'id-p111016', 'prima_max': 'id-p111017', 'prima_krimi': 'id-p432829', 'prima_news': 'id-p650443', 'prima_star': 'id-p846043', 'prima_show': 'id-p899572', 'prima_sport': 'id-p2490737'}
 ENDPOINT = 'https://api.play-backend.iprima.cz/api/v1/products/'
-API_PROXY = 'http://srv2.tivif.eu/proxy.php?url='
+API_PROXY = 'http://srv2.tivif.eu/url='
 HEADERS = {'Accept': 'application/vnd.apple.mpegurl, */*', 'Referer': 'https://www.iprima.cz/'}
 
 
@@ -17,12 +17,12 @@ def _log(message):
     xbmc.log('[Telkuj.sk][Prima] ' + message, xbmc.LOGINFO)
 
 
-def _probe(url, stage, method='GET'):
+def _probe(url, stage, method='GET', read_body=True):
     # Do not log URLs, query strings, response bodies, or keys.
     try:
         with urlopen(Request(url, headers=HEADERS, method=method), timeout=5) as response:
             _log('%s: HTTP %s (%s)' % (stage, response.getcode(), method))
-            if method == 'GET':
+            if method == 'GET' and read_body:
                 return response.geturl(), response.read(256 * 1024).decode('utf-8-sig', errors='replace')
     except HTTPError as exc:
         _log('%s: HTTP %d (%s)' % (stage, exc.code, method))
@@ -56,7 +56,7 @@ def diagnose_manifest(url):
     key = next((re.search(r'URI="([^"]+)"', line) for line in lines
                 if line.startswith('#EXT-X-KEY:') and 'URI="' in line), None)
     if key:
-        _probe(urljoin(base, key.group(1)), 'AES key (HEAD only)', 'HEAD')
+        _probe(urljoin(base, key.group(1)), 'AES key (status only)', 'GET', read_body=False)
     segment = next((line for line in lines if not line.startswith('#')), None)
     if segment:
         _probe(urljoin(base, segment), 'First segment (HEAD only)', 'HEAD')
