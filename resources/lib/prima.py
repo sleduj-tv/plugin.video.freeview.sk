@@ -11,6 +11,8 @@ PRODUCTS = {'prima': 'id-p111013', 'prima_cool': 'id-p111014', 'prima_zoom': 'id
 ENDPOINT = 'https://api.play-backend.iprima.cz/api/v1/products/'
 API_PROXY = 'http://srv2.tivif.eu/proxy.php?url='
 HEADERS = {'Accept': 'application/vnd.apple.mpegurl, */*', 'Referer': 'https://www.iprima.cz/'}
+LOCAL_PORT = 48650  # lokalny server zo service.py (rewrite HLS playlistu)
+ALLOWED_HOST_SUFFIXES = ('.cra.cz', '.iprima.cz')
 
 
 def _log(message):
@@ -31,8 +33,8 @@ def _probe(url, stage, method='GET', read_body=True):
     return None
 
 
-def diagnose_manifest(url):
-    # Diagnostic checks are direct, never sent through the API proxy.
+def diagnose_manifest(url, use_proxy=False):
+    # Manifest a segmenty sa kontroluju priamo, AES kluc cez proxy ak je zapnuta.
     result = _probe(url, 'Manifest 1')
     if not result:
         return
@@ -56,16 +58,90 @@ def diagnose_manifest(url):
     key = next((re.search(r'URI="([^"]+)"', line) for line in lines
                 if line.startswith('#EXT-X-KEY:') and 'URI="' in line), None)
     if key:
-        _probe(urljoin(base, key.group(1)), 'AES key (status only)', 'GET', read_body=False)
+        key_url = urljoin(base, key.group(1))
+        if use_proxy:
+            key_url = _proxy_url(key_url)
+        _probe(key_url, 'AES key (status only)', 'GET', read_body=False)
     segment = next((line for line in lines if not line.startswith('#')), None)
     if segment:
         _probe(urljoin(base, segment), 'First segment (HEAD only)', 'HEAD')
 
 
+def _proxy_url(url):
+    return API_PROXY + quote(url, safe='')
+
+
 def _api_url(url, addon):
     if not addon.getSettingBool('prima_use_proxy'):
         return url
-    return API_PROXY + quote(url, safe='')
+    return _proxy_url(url)
+
+
+def _fetch_text(url):
+    with urlopen(Request(url, headers=HEADERS), timeout=10) as response:
+        return response.geturl(), response.read(512 * 1024).decode('utf-8-sig', errors='replace')
+
+
+def is_allowed_source(url):
+    parts = urlsplit(url)
+    host = (parts.hostname or '').lower()
+    return parts.scheme in ('http', 'https') and host.endswith(ALLOWED_HOST_SUFFIXES)
+
+
+def _best_variant(lines):
+    best, best_bw = None, -1
+    for i, line in enumerate(lines[:-1]):
+        if not line.startswith('#EXT-X-STREAM-INF:') or lines[i + 1].startswith('#'):
+            continue
+        match = re.search(r'BANDWIDTH=(\d+)', line)
+        bandwidth = int(match.group(1)) if match else 0
+        if bandwidth > best_bw:
+            best, best_bw = lines[i + 1], bandwidth
+    return best
+
+
+def build_playlist(master_url):
+    """Nacita (priamo) master + media playlist, segmenty spravi absolutne
+    a URI AES kluca prepise cez proxy. Vrati text media playlistu."""
+    base, body = _fetch_text(master_url)
+    for _ in range(2):
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        if not lines or lines[0] != '#EXTM3U':
+            raise ValueError('Prima: neplatny HLS playlist.')
+        variant = _best_variant(lines)
+        if not variant:
+            break
+        base, body = _fetch_text(urljoin(base, variant))
+    else:
+        raise ValueError('Prima: prilis vela vnorenych playlistov.')
+
+    def fix_uri(match, proxy):
+        absolute = urljoin(base, match.group(1))
+        return 'URI="%s"' % (_proxy_url(absolute) if proxy else absolute)
+
+    out = []
+    for line in lines:
+        if line.startswith('#EXT-X-KEY:'):
+            line = re.sub(r'URI="([^"]+)"', lambda m: fix_uri(m, True), line)
+        elif line.startswith('#EXT-X-MAP:'):
+            line = re.sub(r'URI="([^"]+)"', lambda m: fix_uri(m, False), line)
+        elif not line.startswith('#'):
+            line = urljoin(base, line)
+        out.append(line)
+    return '\n'.join(out) + '\n'
+
+
+def _local_stream(stream):
+    """Prepne prehravanie na lokalny server (service.py); ak nebezi, vrati povodnu URL."""
+    base = 'http://127.0.0.1:%d' % LOCAL_PORT
+    try:
+        with urlopen(base + '/health', timeout=1) as response:
+            if response.getcode() == 200:
+                return base + '/prima.m3u8?u=' + quote(stream, safe='')
+    except (OSError, ValueError):
+        pass
+    _log('Lokalny server nebezi, AES kluc nepojde cez proxy (restartuj Kodi).')
+    return stream
 
 
 def parse_response(data):
@@ -120,8 +196,11 @@ def resolve(channel):
                 _log('Play API: HTTP %s' % response.getcode())
             stream = parse_response(json.load(response))
         stream = prefer_hd(stream)
+        use_proxy = addon.getSettingBool('prima_use_proxy')
         if diagnostic:
-            diagnose_manifest(stream)
+            diagnose_manifest(stream, use_proxy)
+        if use_proxy:
+            stream = _local_stream(stream)
         return stream
     except HTTPError as exc:
         if diagnostic:
