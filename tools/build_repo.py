@@ -23,7 +23,7 @@ def package(node, files):
 def main():
     addon = ET.parse(ROOT / 'addon.xml').getroot()
     assert addon.attrib['id'] == 'plugin.video.telkuj.sk'
-    files = [(n, (ROOT / n).read_bytes()) for n in ('addon.xml','main.py','icon.png','LICENSE','README.md') if (ROOT / n).is_file()]
+    files = [(n, (ROOT / n).read_bytes()) for n in ('addon.xml','main.py','icon.png','LICENSE','README.md','service.py') if (ROOT / n).is_file()]
     files += [(p.relative_to(ROOT).as_posix(), p.read_bytes()) for p in sorted((ROOT / 'resources').rglob('*')) if p.is_file() and '__pycache__' not in p.parts and p.suffix != '.pyc']
     # Publish artwork separately for Kodi repository browsing and include it in ZIP.
     packaged = {name for name, _ in files}
