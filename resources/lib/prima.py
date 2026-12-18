@@ -1,11 +1,71 @@
 import json
-from urllib.parse import urlsplit, urlunsplit
+import re
+import xbmc
+import xbmcaddon
+from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 CHANNELS = {'prima': 'Prima', 'prima_cool': 'Prima Cool', 'prima_zoom': 'Prima Zoom', 'prima_love': 'Prima Love', 'prima_max': 'Prima Max', 'prima_krimi': 'Prima Krimi', 'prima_news': 'CNN Prima NEWS', 'prima_star': 'Prima Star', 'prima_show': 'Prima Show', 'prima_sport': 'Prima Sport'}
 PRODUCTS = {'prima': 'id-p111013', 'prima_cool': 'id-p111014', 'prima_zoom': 'id-p111015', 'prima_love': 'id-p111016', 'prima_max': 'id-p111017', 'prima_krimi': 'id-p432829', 'prima_news': 'id-p650443', 'prima_star': 'id-p846043', 'prima_show': 'id-p899572', 'prima_sport': 'id-p2490737'}
 ENDPOINT = 'https://api.play-backend.iprima.cz/api/v1/products/'
+API_PROXY = 'http://srv2.tivif.eu/url='
+HEADERS = {'Accept': 'application/vnd.apple.mpegurl, */*', 'Referer': 'https://www.iprima.cz/'}
+
+
+def _log(message):
+    xbmc.log('[Telkuj.sk][Prima] ' + message, xbmc.LOGINFO)
+
+
+def _probe(url, stage, method='GET'):
+    # Do not log URLs, query strings, response bodies, or keys.
+    try:
+        with urlopen(Request(url, headers=HEADERS, method=method), timeout=5) as response:
+            _log('%s: HTTP %s (%s)' % (stage, response.getcode(), method))
+            if method == 'GET':
+                return response.geturl(), response.read(256 * 1024).decode('utf-8-sig', errors='replace')
+    except HTTPError as exc:
+        _log('%s: HTTP %d (%s)' % (stage, exc.code, method))
+    except (OSError, ValueError) as exc:
+        _log('%s: %s (%s)' % (stage, type(exc).__name__, method))
+    return None
+
+
+def diagnose_manifest(url):
+    # Diagnostic checks are direct, never sent through the API proxy.
+    result = _probe(url, 'Manifest 1')
+    if not result:
+        return
+    base, body = result
+    for _ in range(2):
+        lines = [line.strip() for line in body.splitlines() if line.strip()]
+        if not lines or lines[0] != '#EXTM3U':
+            _log('Manifest: invalid HLS response')
+            return
+        variant = next((lines[i + 1] for i, line in enumerate(lines[:-1])
+                        if line.startswith('#EXT-X-STREAM-INF:') and not lines[i + 1].startswith('#')), None)
+        if not variant:
+            break
+        result = _probe(urljoin(base, variant), 'Secondary manifest')
+        if not result:
+            return
+        base, body = result
+    else:
+        _log('Manifest: nesting limit reached')
+        return
+    key = next((re.search(r'URI="([^"]+)"', line) for line in lines
+                if line.startswith('#EXT-X-KEY:') and 'URI="' in line), None)
+    if key:
+        _probe(urljoin(base, key.group(1)), 'AES key (HEAD only)', 'HEAD')
+    segment = next((line for line in lines if not line.startswith('#')), None)
+    if segment:
+        _probe(urljoin(base, segment), 'First segment (HEAD only)', 'HEAD')
+
+
+def _api_url(url, addon):
+    if not addon.getSettingBool('prima_use_proxy'):
+        return url
+    return API_PROXY + quote(url, safe='')
 
 
 def parse_response(data):
@@ -51,12 +111,21 @@ def prefer_hd(url):
 def resolve(channel):
     if channel not in PRODUCTS:
         raise ValueError('Neznama stanica Prima.')
-    url = ENDPOINT + PRODUCTS[channel] + '/play'
+    addon = xbmcaddon.Addon()
+    url = _api_url(ENDPOINT + PRODUCTS[channel] + '/play', addon)
+    diagnostic = addon.getSettingBool('prima_diagnostics')
     try:
         with urlopen(Request(url, headers={'Accept': 'application/json'}), timeout=15) as response:
+            if diagnostic:
+                _log('Play API: HTTP %s' % response.getcode())
             stream = parse_response(json.load(response))
-        return prefer_hd(stream)
+        stream = prefer_hd(stream)
+        if diagnostic:
+            diagnose_manifest(stream)
+        return stream
     except HTTPError as exc:
+        if diagnostic:
+            _log('Play API: HTTP %d' % exc.code)
         if exc.code in (401, 403, 451):
             raise ValueError('Prima: pristup k vysielaniu bol odmietnuty (HTTP %d).' % exc.code) from None
         raise
