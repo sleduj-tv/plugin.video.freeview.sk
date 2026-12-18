@@ -11,7 +11,7 @@
         <setting id="nova_use_proxy" type="bool" label="Použiť proxy pre Nova" default="false" />
     </category>
     <category label="Prima">
-        <setting id="prima_use_proxy" type="bool" label="Použiť proxy pre Prima" default="false" />
+        <setting id="prima_use_proxy" type="bool" label="Použiť proxy pre Prima (API + AES kľúč)" default="false" />
         <setting id="prima_diagnostics" type="bool" label="Diagnostika prehrávania Prima (kodi.log)" default="false" />
     </category>
     <category label="STVR">
