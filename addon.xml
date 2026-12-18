@@ -1,4 +1,4 @@
-<addon id="plugin.video.telkuj.sk" name="Telkuj.sk" version="1.2.1" provider-name="sleduj-tv, cache-sk">
+<addon id="plugin.video.telkuj.sk" name="Telkuj.sk" version="1.2.2" provider-name="sleduj-tv, cache-sk">
 <requires><import addon="xbmc.python" version="3.0.0"/></requires>
 <extension point="xbmc.python.pluginsource" library="main.py"><provides>video</provides></extension>
 <extension point="xbmc.service" library="service.py" start="login"/>
